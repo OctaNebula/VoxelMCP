@@ -56,11 +56,11 @@ public record Frame(String dimension, BlockPos origin, Direction facing) {
     }
 
     public BlockState toWorld(BlockState local) {
-        return local.rotate(rotation());
+        return facing == Direction.SOUTH ? local : local.rotate(rotation());
     }
 
     public BlockState toLocal(BlockState world) {
-        return world.rotate(inverse());
+        return facing == Direction.SOUTH ? world : world.rotate(inverse());
     }
 
     /** The world direction a local direction points at. */

@@ -2,7 +2,9 @@ package dev.octanebula.voxelmcp.mcp;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonPrimitive;
+import net.minecraft.core.BlockPos;
 
 /**
  * Typed, validated access to a tool call's arguments. Every failure is a {@link ToolException}
@@ -70,6 +72,28 @@ public final class Args {
             throw new ToolException("argument '" + name + "' must be true or false, got " + describe(e));
         }
         return p.getAsBoolean();
+    }
+
+    /** A position given as a three-element integer array {@code [x, y, z]}. */
+    public BlockPos pos(String name) throws ToolException {
+        JsonElement e = require(name);
+        if (!e.isJsonArray() || e.getAsJsonArray().size() != 3) {
+            throw new ToolException("argument '" + name + "' must be an array of three integers [x, y, z], got " + describe(e));
+        }
+        JsonArray arr = e.getAsJsonArray();
+        int[] v = new int[3];
+        for (int i = 0; i < 3; i++) {
+            JsonElement c = arr.get(i);
+            if (!(c instanceof JsonPrimitive p) || !p.isNumber() || p.getAsDouble() != Math.rint(p.getAsDouble())) {
+                throw new ToolException("argument '" + name + "' must be an array of three integers [x, y, z]; element " + i + " is " + describe(c));
+            }
+            v[i] = (int) p.getAsDouble();
+        }
+        return new BlockPos(v[0], v[1], v[2]);
+    }
+
+    public BlockPos pos(String name, BlockPos fallback) throws ToolException {
+        return has(name) ? pos(name) : fallback;
     }
 
     private JsonElement require(String name) throws ToolException {

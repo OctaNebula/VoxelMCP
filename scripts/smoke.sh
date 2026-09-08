@@ -91,3 +91,6 @@ call set_block '{"x":0,"y":0,"z":0,"block":"air"}' >/dev/null
 call set_block '{"x":0,"y":1,"z":0,"block":"air"}' >/dev/null
 call set_block '{"x":5,"y":0,"z":0,"block":"air"}' >/dev/null
 echo done
+
+section "fill / replace assertions"
+python3 "$(dirname "$0")/smoke_fill.py" "$BASE"

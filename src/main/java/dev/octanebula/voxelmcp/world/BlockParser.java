@@ -24,12 +24,27 @@ import java.util.Set;
 public final class BlockParser {
     private BlockParser() {}
 
+    public static HolderLookup<Block> lookup(MinecraftServer server) {
+        return server.registryAccess().lookupOrThrow(Registries.BLOCK);
+    }
+
     public static BlockState parse(MinecraftServer server, String input) throws ToolException {
+        return parseResult(server, input).blockState();
+    }
+
+    /** Parses a block string, keeping which properties were spelled out explicitly. */
+    public static BlockStateParser.BlockResult parseResult(MinecraftServer server, String input) throws ToolException {
         if (input == null || input.isBlank()) throw new ToolException("block string is empty");
-        HolderLookup<Block> lookup = server.registryAccess().lookupOrThrow(Registries.BLOCK);
         try {
-            return BlockStateParser.parseForBlock(lookup, input.trim(), false).blockState();
+            return BlockStateParser.parseForBlock(lookup(server), input.trim(), false);
         } catch (CommandSyntaxException e) {
+            throw new ToolException(explainFailure(input, e));
+        }
+    }
+
+    /** Builds the model-facing message for a block string the vanilla parser rejected. */
+    public static String explainFailure(String input, CommandSyntaxException e) {
+        {
             String base = input.trim();
             int bracket = base.indexOf('[');
             if (bracket >= 0) base = base.substring(0, bracket);
@@ -42,7 +57,7 @@ public final class BlockParser {
             } else {
                 msg.append(". Valid properties for ").append(base).append(": ").append(describeProperties(id));
             }
-            throw new ToolException(msg.toString());
+            return msg.toString();
         }
     }
 

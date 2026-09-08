@@ -2,10 +2,11 @@ package dev.octanebula.voxelmcp.mcp;
 
 import dev.octanebula.voxelmcp.world.Frame;
 import dev.octanebula.voxelmcp.world.OriginStore;
+import dev.octanebula.voxelmcp.world.edit.Editor;
 import net.minecraft.server.MinecraftServer;
 
 /** What a tool has access to for the lifetime of one running server. */
-public record ToolContext(MinecraftServer server, OriginStore origins) {
+public record ToolContext(MinecraftServer server, OriginStore origins, Editor editor) {
 
     /** The active frame, or a model-facing error explaining how to get one. */
     public Frame frame() throws ToolException {

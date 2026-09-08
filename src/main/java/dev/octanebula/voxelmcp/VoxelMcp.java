@@ -4,13 +4,16 @@ import dev.octanebula.voxelmcp.mcp.McpHttpServer;
 import dev.octanebula.voxelmcp.mcp.McpServer;
 import dev.octanebula.voxelmcp.mcp.ToolContext;
 import dev.octanebula.voxelmcp.mcp.ToolRegistry;
+import dev.octanebula.voxelmcp.tools.FillTool;
 import dev.octanebula.voxelmcp.tools.GetBlockTool;
 import dev.octanebula.voxelmcp.tools.GetOriginTool;
+import dev.octanebula.voxelmcp.tools.ReplaceTool;
 import dev.octanebula.voxelmcp.tools.RunCommandTool;
 import dev.octanebula.voxelmcp.tools.ServerInfoTool;
 import dev.octanebula.voxelmcp.tools.SetBlockTool;
 import dev.octanebula.voxelmcp.tools.SetOriginTool;
 import dev.octanebula.voxelmcp.world.OriginStore;
+import dev.octanebula.voxelmcp.world.edit.Editor;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -30,6 +33,7 @@ public final class VoxelMcp implements ModInitializer {
 
     private static VoxelMcpConfig config;
     private static McpHttpServer httpServer;
+    private static Editor editor;
 
     public static String version() {
         return FabricLoader.getInstance().getModContainer(MOD_ID)
@@ -48,13 +52,16 @@ public final class VoxelMcp implements ModInitializer {
 
     private static void onServerStarted(MinecraftServer server) {
         stop();
-        ToolContext ctx = new ToolContext(server, new OriginStore(server));
+        editor = new Editor(server, config);
+        ToolContext ctx = new ToolContext(server, new OriginStore(server), editor);
         ToolRegistry tools = new ToolRegistry()
                 .register(new ServerInfoTool())
                 .register(new SetOriginTool())
                 .register(new GetOriginTool())
                 .register(new GetBlockTool())
                 .register(new SetBlockTool())
+                .register(new FillTool())
+                .register(new ReplaceTool())
                 .register(new RunCommandTool());
         McpServer mcp = new McpServer("voxelmcp", version(), tools, ctx);
         try {
@@ -70,6 +77,7 @@ public final class VoxelMcp implements ModInitializer {
     }
 
     private static void stop() {
+        editor = null;
         if (httpServer != null) {
             httpServer.close();
             httpServer = null;

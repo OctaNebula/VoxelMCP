@@ -19,6 +19,20 @@ public final class Instructions {
 
             Blocks are named as in commands, e.g. "stone", "oak_stairs[facing=north,half=top]";
             the "minecraft:" namespace is implied. Coordinates are integers naming block cells.
+            Regions are inclusive boxes given as "from" plus either "to" (opposite corner) or
+            "size" ([width, height, depth]); prefer "size" to avoid off-by-one errors.
+
+            Patterns (what to place) use WorldEdit syntax: "stone"; "oak_stairs[facing=north]";
+            a random mix "60%stone,40%cobblestone" (weights default to 1, so "stone,andesite" is
+            50/50); "^stone_brick_stairs" swaps the block type but keeps shared properties such as
+            facing. Masks (which existing blocks may be touched) too: "stone,dirt" (unlisted
+            properties match anything); "##logs" (block tag); "!air"; "#existing" (not air);
+            "#solid"; "#surface" (existing with air above); "#exposed" (existing touching air);
+            ">stone" (the block above stone); "<stone" (the block below stone). Space-separated
+            masks must all match, e.g. "#exposed stone".
+
+            Prefer bulk tools over set_block. Physics is off by default: nothing falls, flows or
+            pops, but fences, walls and stair corners still connect. Every edit is undoable.
             Property semantics follow vanilla: for stairs, facing is the direction the step rises
             toward, so a viewer standing on that side sees the flat tall back; to show someone the
             step, face the stairs away from them. Doors and most furniture face their front toward

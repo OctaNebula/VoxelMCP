@@ -45,7 +45,7 @@ scripts/smoke.sh         # drive the endpoint with curl
 
 1. ~~Mod on 26.2, MCP over Streamable HTTP, Claude Code connected~~
 2. ~~Origin with facing; all tools take local coordinates~~
-3. Fill and replace with WorldEdit pattern and mask syntax
+3. ~~Fill and replace with WorldEdit pattern and mask syntax~~
 4. Sphere, cylinder, pyramid, and `generate` with expressions
 5. Copy, paste, rotate, flip, stack
 6. Undo and redo
