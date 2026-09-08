@@ -37,7 +37,8 @@ public final class Instructions {
             Block updates default to 'connect': fences, walls and stair corners connect, but a
             fragile block next to an edit (floating torch, mid-air door) can pop; switch
             edit_settings to updates 'none' for builds that rely on impossible placements.
-            Every edit is undoable.
+            Every edit is one undo step (undo, redo, history). Shape tools place block states
+            literally: stairs in a sphere all face the same way unless you orient them.
             Property semantics follow vanilla: for stairs, facing is the direction the step rises
             toward, so a viewer standing on that side sees the flat tall back; to show someone the
             step, face the stairs away from them. Doors and most furniture face their front toward

@@ -21,7 +21,7 @@ import java.util.concurrent.CompletableFuture;
  *
  * <p>See {@link EditOptions} for what happens around each placed block.
  */
-public final class Job {
+public final class Job implements EditJob {
     @FunctionalInterface
     public interface ShapeFilter {
         boolean includes(int x, int y, int z);
@@ -67,12 +67,24 @@ public final class Job {
         };
     }
 
-    void begin() {
+    @Override
+    public String description() {
+        return description;
+    }
+
+    @Override
+    public CompletableFuture<EditStats> future() {
+        return future;
+    }
+
+    @Override
+    public void begin() {
         startNanos = System.nanoTime();
     }
 
     /** Runs until done or the deadline passes. Returns true when the job is finished. */
-    boolean step(long deadlineNanos) {
+    @Override
+    public boolean step(long deadlineNanos) {
         if (phase == Phase.PLACE && place(deadlineNanos)) phase = options.physics() ? Phase.NOTIFY : Phase.DONE;
         if (phase == Phase.NOTIFY && notify(deadlineNanos)) phase = Phase.DONE;
         return phase == Phase.DONE;
@@ -123,18 +135,21 @@ public final class Job {
         return true;
     }
 
-    void finish(History history) {
+    @Override
+    public void finish(History history) {
         history.push(changes);
         long millis = (System.nanoTime() - startNanos) / 1_000_000;
         future.complete(new EditStats(description, visited, changes.size(), unchanged, masked, outOfBounds, millis));
     }
 
-    void fail(History history, Throwable t) {
+    @Override
+    public void fail(History history, Throwable t) {
         history.push(changes); // keep what was done undoable
         future.completeExceptionally(t);
     }
 
-    long volume() {
+    @Override
+    public long volume() {
         return region.volume();
     }
 }

@@ -23,8 +23,8 @@ public final class Editor {
     private final MinecraftServer server;
     private final VoxelMcpConfig config;
     private final History history;
-    private final ArrayDeque<Job> queue = new ArrayDeque<>();
-    private Job current;
+    private final ArrayDeque<EditJob> queue = new ArrayDeque<>();
+    private EditJob current;
     private volatile EditOptions defaults = EditOptions.DEFAULT;
 
     public Editor(MinecraftServer server, VoxelMcpConfig config) {
@@ -47,9 +47,9 @@ public final class Editor {
     }
 
     /** Submits a job and waits for it. Call from any thread except the server thread. */
-    public EditStats run(Job job) throws ToolException {
+    public EditStats run(EditJob job) throws ToolException {
         if (job.volume() > config.maxBlocksPerOperation) {
-            throw new ToolException("region " + job.region.describe() + " is " + String.format("%,d", job.volume())
+            throw new ToolException("the bounding box of '" + job.description() + "' is " + String.format("%,d", job.volume())
                     + " blocks; the limit is " + String.format("%,d", config.maxBlocksPerOperation)
                     + " per operation (maxBlocksPerOperation in config/voxelmcp.json). Split it up.");
         }
@@ -58,10 +58,10 @@ public final class Editor {
             if (current == null) pump();
         });
         try {
-            return job.future.get(config.operationTimeoutSeconds, TimeUnit.SECONDS);
+            return job.future().get(config.operationTimeoutSeconds, TimeUnit.SECONDS);
         } catch (ExecutionException e) {
             Throwable cause = e.getCause();
-            VoxelMcp.LOGGER.error("edit '{}' failed", job.description, cause);
+            VoxelMcp.LOGGER.error("edit '{}' failed", job.description(), cause);
             throw new ToolException("edit failed part-way: " + cause + "; what was placed is still undoable", cause);
         } catch (TimeoutException e) {
             throw new ToolException("edit did not finish within " + config.operationTimeoutSeconds + " s; it keeps running on the server");
@@ -69,6 +69,15 @@ public final class Editor {
             Thread.currentThread().interrupt();
             throw new ToolException("interrupted while waiting for the edit");
         }
+    }
+
+    /** Reverts the newest recorded edit; runs after anything already queued. */
+    public EditStats undo() throws ToolException {
+        return run(new RevertJob(server, true, history::popUndo));
+    }
+
+    public EditStats redo() throws ToolException {
+        return run(new RevertJob(server, false, history::popRedo));
     }
 
     /** One slice of work on the server thread; re-queues itself while there is more to do. */

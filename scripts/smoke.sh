@@ -97,3 +97,6 @@ python3 "$(dirname "$0")/smoke_fill.py" "$BASE"
 
 section "shapes / generate / edit settings assertions"
 python3 "$(dirname "$0")/smoke_shapes.py" "$BASE"
+
+section "undo / redo / history assertions"
+python3 "$(dirname "$0")/smoke_undo.py" "$BASE"

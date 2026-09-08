@@ -48,6 +48,16 @@ public final class History {
         return set;
     }
 
+    /** Newest first. */
+    public java.util.List<ChangeSet> undoList() {
+        return java.util.List.copyOf(undo);
+    }
+
+    /** Next to redo first. */
+    public java.util.List<ChangeSet> redoList() {
+        return java.util.List.copyOf(redo);
+    }
+
     public int undoDepth() {
         return undo.size();
     }
