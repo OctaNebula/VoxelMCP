@@ -4,14 +4,20 @@ import dev.octanebula.voxelmcp.mcp.McpHttpServer;
 import dev.octanebula.voxelmcp.mcp.McpServer;
 import dev.octanebula.voxelmcp.mcp.ToolContext;
 import dev.octanebula.voxelmcp.mcp.ToolRegistry;
+import dev.octanebula.voxelmcp.tools.CylinderTool;
+import dev.octanebula.voxelmcp.tools.EditSettingsTool;
 import dev.octanebula.voxelmcp.tools.FillTool;
+import dev.octanebula.voxelmcp.tools.GenerateTool;
 import dev.octanebula.voxelmcp.tools.GetBlockTool;
 import dev.octanebula.voxelmcp.tools.GetOriginTool;
+import dev.octanebula.voxelmcp.tools.LineTool;
+import dev.octanebula.voxelmcp.tools.PyramidTool;
 import dev.octanebula.voxelmcp.tools.ReplaceTool;
 import dev.octanebula.voxelmcp.tools.RunCommandTool;
 import dev.octanebula.voxelmcp.tools.ServerInfoTool;
 import dev.octanebula.voxelmcp.tools.SetBlockTool;
 import dev.octanebula.voxelmcp.tools.SetOriginTool;
+import dev.octanebula.voxelmcp.tools.SphereTool;
 import dev.octanebula.voxelmcp.world.OriginStore;
 import dev.octanebula.voxelmcp.world.edit.Editor;
 import net.fabricmc.api.ModInitializer;
@@ -62,6 +68,12 @@ public final class VoxelMcp implements ModInitializer {
                 .register(new SetBlockTool())
                 .register(new FillTool())
                 .register(new ReplaceTool())
+                .register(new SphereTool())
+                .register(new CylinderTool())
+                .register(new PyramidTool())
+                .register(new LineTool())
+                .register(new GenerateTool())
+                .register(new EditSettingsTool())
                 .register(new RunCommandTool());
         McpServer mcp = new McpServer("voxelmcp", version(), tools, ctx);
         try {

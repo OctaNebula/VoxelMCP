@@ -8,7 +8,6 @@ import dev.octanebula.voxelmcp.world.pattern.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -20,9 +19,7 @@ import java.util.concurrent.CompletableFuture;
  * and mask, set from a pattern. Runs on the server thread in time-boxed slices so the game
  * keeps ticking during large operations.
  *
- * <p>Physics off (default): blocks are placed with client updates and shape updates only, so
- * fences, walls and stair corners still connect, but nothing falls, flows, pops or powers.
- * Physics on: vanilla {@code /fill} behaviour, with a neighbour-update pass after placement.
+ * <p>See {@link EditOptions} for what happens around each placed block.
  */
 public final class Job {
     @FunctionalInterface
@@ -39,7 +36,7 @@ public final class Job {
     final ShapeFilter shape;
     final Pattern pattern;
     final Mask mask;
-    final boolean physics;
+    final EditOptions options;
     final CompletableFuture<EditStats> future = new CompletableFuture<>();
 
     private final Random random = new Random();
@@ -53,7 +50,7 @@ public final class Job {
     private long startNanos;
 
     public Job(String description, ServerLevel level, Frame frame, Region region, ShapeFilter shape,
-               Pattern pattern, Mask mask, boolean physics) {
+               Pattern pattern, Mask mask, EditOptions options) {
         this.description = description;
         this.level = level;
         this.frame = frame;
@@ -61,8 +58,8 @@ public final class Job {
         this.shape = shape;
         this.pattern = pattern;
         this.mask = mask;
-        this.physics = physics;
-        this.flags = physics ? Block.UPDATE_CLIENTS : Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_ON_PLACE;
+        this.options = options;
+        this.flags = options.placeFlags();
         this.changes = new ChangeSet(description, frame.dimension());
         this.reader = (x, y, z) -> {
             BlockPos w = frame.toWorld(x, y, z);
@@ -76,7 +73,7 @@ public final class Job {
 
     /** Runs until done or the deadline passes. Returns true when the job is finished. */
     boolean step(long deadlineNanos) {
-        if (phase == Phase.PLACE && place(deadlineNanos)) phase = physics ? Phase.NOTIFY : Phase.DONE;
+        if (phase == Phase.PLACE && place(deadlineNanos)) phase = options.physics() ? Phase.NOTIFY : Phase.DONE;
         if (phase == Phase.NOTIFY && notify(deadlineNanos)) phase = Phase.DONE;
         return phase == Phase.DONE;
     }

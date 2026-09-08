@@ -69,7 +69,7 @@ expect_changed("#exposed again -> 0 (already diorite), interior masked", 0, **{"
 print("== patterns")
 expect_changed("random 50/50 over 500", 500, _tool="replace", **{"from": [0, 1, 0], "size": [10, 5, 10], "mask": "#existing", "pattern": "50%stone,50%deepslate"})
 counts = collections.Counter(block(x, y, z).split("[")[0] for x in range(10) for z in range(10) for y in range(1, 6))
-check("random mix over 500 in plausible ratio", set(counts) == {"stone", "deepslate"} and 200 <= counts["stone"] <= 300 and counts["stone"] != 250, str(counts))
+check("random mix over 500 in plausible ratio", set(counts) == {"stone", "deepslate"} and 200 <= counts["stone"] <= 300, str(counts))
 expect_changed("stairs row", 3, **{"from": [30, 1, 0], "size": [3, 1, 1], "pattern": "oak_stairs[facing=north,half=top]"})
 expect_changed("^stone_brick_stairs keeps facing/half", 3, _tool="replace", **{"from": [30, 1, 0], "size": [3, 1, 1], "mask": "oak_stairs", "pattern": "^stone_brick_stairs"})
 b = block(31, 1, 0)

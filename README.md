@@ -46,10 +46,12 @@ scripts/smoke.sh         # drive the endpoint with curl
 1. ~~Mod on 26.2, MCP over Streamable HTTP, Claude Code connected~~
 2. ~~Origin with facing; all tools take local coordinates~~
 3. ~~Fill and replace with WorldEdit pattern and mask syntax~~
-4. Sphere, cylinder, pyramid, and `generate` with expressions
+4. ~~Sphere, cylinder, pyramid, line, and `generate` with expressions~~
 5. Copy, paste, rotate, flip, stack
 6. Undo and redo
 7. Region read-back and palette validation
+8. Block-state editing (change properties in place) and block entities: chests, signs,
+   banners, and the rest, with clean tool surfaces
 
 Later: client-side screenshots for vision feedback; an optional Mineflayer bridge for
 player-perspective tasks; a versioned benchmark set to compare models over time.

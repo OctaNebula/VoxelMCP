@@ -9,11 +9,14 @@ import dev.octanebula.voxelmcp.mcp.ToolException;
 import dev.octanebula.voxelmcp.mcp.ToolResult;
 import dev.octanebula.voxelmcp.world.BlockParser;
 import dev.octanebula.voxelmcp.world.Frame;
-import dev.octanebula.voxelmcp.world.ServerThread;
+import dev.octanebula.voxelmcp.world.Region;
 import dev.octanebula.voxelmcp.world.Worlds;
+import dev.octanebula.voxelmcp.world.ServerThread;
+import dev.octanebula.voxelmcp.world.edit.EditOptions;
+import dev.octanebula.voxelmcp.world.edit.Job;
+import dev.octanebula.voxelmcp.world.pattern.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import static dev.octanebula.voxelmcp.mcp.Schema.req;
@@ -26,7 +29,7 @@ public final class SetBlockTool implements Tool {
 
     @Override
     public String description() {
-        return "Place one block at a local position, replacing whatever is there. Block-state directions are local. For anything larger than a handful of blocks use the bulk tools instead.";
+        return "Place one block at a local position, replacing whatever is there. Block-state directions are local. For anything larger than a handful of blocks use fill or the shape tools.";
     }
 
     @Override
@@ -35,7 +38,9 @@ public final class SetBlockTool implements Tool {
                 req("x", Schema.integer("local X")),
                 req("y", Schema.integer("local Y")),
                 req("z", Schema.integer("local Z")),
-                req("block", Schema.string("block in command syntax, e.g. \"stone\" or \"oak_stairs[facing=north]\""))
+                req("block", Schema.string("block in command syntax, e.g. \"stone\" or \"oak_stairs[facing=north]\"")),
+                EditSupport.updatesProp(),
+                EditSupport.physicsProp()
         );
     }
 
@@ -43,19 +48,21 @@ public final class SetBlockTool implements Tool {
     public ToolResult call(Args args, ToolContext ctx) throws ToolException {
         Frame frame = ctx.frame();
         int lx = args.integer("x"), ly = args.integer("y"), lz = args.integer("z");
-        BlockPos pos = frame.toWorld(lx, ly, lz);
-        String blockString = args.string("block");
-        return ServerThread.call(ctx.server(), 10, () -> {
-            ServerLevel level = Worlds.level(ctx.server(), frame.dimension());
-            Worlds.checkInBounds(level, pos, frame);
-            BlockState state = frame.toWorld(BlockParser.parse(ctx.server(), blockString));
-            String before = BlockParser.toString(frame.toLocal(level.getBlockState(pos)));
-            level.setBlock(pos, state, Block.UPDATE_ALL);
-            String after = BlockParser.toString(frame.toLocal(level.getBlockState(pos)));
-            JsonObject o = new JsonObject();
-            o.addProperty("before", before);
-            o.addProperty("after", after);
-            return ToolResult.text("placed " + after + " at (" + lx + ", " + ly + ", " + lz + ") (was " + before + ")", o);
+        BlockPos local = new BlockPos(lx, ly, lz);
+        BlockPos world = frame.toWorld(local);
+        BlockState state = BlockParser.parse(ctx.server(), args.string("block"));
+        EditOptions options = EditSupport.options(args, ctx);
+        ServerLevel level = Worlds.level(ctx.server(), frame.dimension());
+        String before = ServerThread.call(ctx.server(), 10, () -> {
+            Worlds.checkInBounds(level, world, frame);
+            return BlockParser.toString(frame.toLocal(level.getBlockState(world)));
         });
+        String description = "set_block " + args.string("block") + " at (" + lx + ", " + ly + ", " + lz + ")";
+        ctx.editor().run(new Job(description, level, frame, Region.of(local, local), null, new Pattern.Constant(state, args.string("block")), null, options));
+        String after = ServerThread.call(ctx.server(), 10, () -> BlockParser.toString(frame.toLocal(level.getBlockState(world))));
+        JsonObject o = new JsonObject();
+        o.addProperty("before", before);
+        o.addProperty("after", after);
+        return ToolResult.text("placed " + after + " at (" + lx + ", " + ly + ", " + lz + ") (was " + before + ")", o);
     }
 }

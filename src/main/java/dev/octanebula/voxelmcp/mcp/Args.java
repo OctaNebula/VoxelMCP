@@ -92,6 +92,23 @@ public final class Args {
         return new BlockPos(v[0], v[1], v[2]);
     }
 
+    /** A fixed-length array of numbers. */
+    public double[] numbers(String name, int count) throws ToolException {
+        JsonElement e = require(name);
+        if (!e.isJsonArray() || e.getAsJsonArray().size() != count) {
+            throw new ToolException("argument '" + name + "' must be an array of " + count + " numbers, got " + describe(e));
+        }
+        double[] v = new double[count];
+        for (int i = 0; i < count; i++) {
+            JsonElement c = e.getAsJsonArray().get(i);
+            if (!(c instanceof JsonPrimitive p) || !p.isNumber()) {
+                throw new ToolException("argument '" + name + "' element " + i + " must be a number, got " + describe(c));
+            }
+            v[i] = p.getAsDouble();
+        }
+        return v;
+    }
+
     public BlockPos pos(String name, BlockPos fallback) throws ToolException {
         return has(name) ? pos(name) : fallback;
     }

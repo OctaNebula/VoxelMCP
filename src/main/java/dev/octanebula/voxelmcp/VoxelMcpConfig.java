@@ -20,8 +20,8 @@ public final class VoxelMcpConfig {
     public String token = "";
     /** Seconds a tool call may wait for the server thread before giving up. */
     public int serverThreadTimeoutSeconds = 30;
-    /** Largest region one fill-style operation may cover. Memory for undo is roughly 20 bytes per changed block. */
-    public long maxBlocksPerOperation = 4_000_000;
+    /** Largest bounding box one operation may cover. Memory for undo is roughly 20 bytes per changed block. */
+    public long maxBlocksPerOperation = 10_000_000;
     /** Milliseconds of each server tick a running edit may use. 25 keeps the game at 20 TPS with headroom. */
     public int tickBudgetMs = 25;
     /** Seconds a tool call waits for a large edit before reporting a timeout (the edit itself continues). */

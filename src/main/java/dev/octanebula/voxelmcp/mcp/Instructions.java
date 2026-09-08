@@ -31,8 +31,13 @@ public final class Instructions {
             ">stone" (the block above stone); "<stone" (the block below stone). Space-separated
             masks must all match, e.g. "#exposed stone".
 
-            Prefer bulk tools over set_block. Physics is off by default: nothing falls, flows or
-            pops, but fences, walls and stair corners still connect. Every edit is undoable.
+            Shapes: fill (boxes; modes solid/walls/faces), sphere, cylinder, pyramid, line, and
+            generate, which places a pattern wherever a WorldEdit-style expression is true. All take
+            a pattern, an optional mask and 'hollow'. Prefer bulk tools over set_block. Physics is off by default: nothing falls or flows.
+            Block updates default to 'connect': fences, walls and stair corners connect, but a
+            fragile block next to an edit (floating torch, mid-air door) can pop; switch
+            edit_settings to updates 'none' for builds that rely on impossible placements.
+            Every edit is undoable.
             Property semantics follow vanilla: for stairs, facing is the direction the step rises
             toward, so a viewer standing on that side sees the flat tall back; to show someone the
             step, face the stairs away from them. Doors and most furniture face their front toward

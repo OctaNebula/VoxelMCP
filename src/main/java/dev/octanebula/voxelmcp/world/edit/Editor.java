@@ -25,6 +25,7 @@ public final class Editor {
     private final History history;
     private final ArrayDeque<Job> queue = new ArrayDeque<>();
     private Job current;
+    private volatile EditOptions defaults = EditOptions.DEFAULT;
 
     public Editor(MinecraftServer server, VoxelMcpConfig config) {
         this.server = server;
@@ -34,6 +35,15 @@ public final class Editor {
 
     public History history() {
         return history;
+    }
+
+    /** Session-wide defaults applied when a tool call does not say otherwise. */
+    public EditOptions defaults() {
+        return defaults;
+    }
+
+    public void setDefaults(EditOptions options) {
+        this.defaults = options;
     }
 
     /** Submits a job and waits for it. Call from any thread except the server thread. */

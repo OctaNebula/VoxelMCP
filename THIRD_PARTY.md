@@ -11,8 +11,11 @@ VoxelMCP can coexist with the upstream mod in the same Fabric classloader.
 
 - Upstream: https://github.com/EngineHub/WorldEdit
 - License: GPL-3.0 (`LICENSE.txt` in the upstream repository)
-- Vendored at tag: _none yet_
+- Vendored at tag: `7.4.5`, commit `b8dc4c1d9120065cad9abfb3add5b05f131a331f`
 
 | VoxelMCP path | Upstream path | Notes |
 |---|---|---|
-| _(none yet)_ | | |
+| `world/shape/Shapes.java` | `worldedit-core/.../EditSession.java` (`makeSphere`, `makeCylinder`, `makePyramid`, `drawLine`, `getBallooned`, `getHollowed`) | Algorithms restated as membership tests over a bounding box; same +0.5 radius rule, same hollow-shell rule, same line rasterisation. |
+| `world/shape/Shapes.java` (`generate`) | `worldedit-core/.../regions/shape/ArbitraryShape.java`, `internal/util/TransformUtil.java` | Hollow rule (six neighbours, evaluated past the box edge) and the unit / center / raw coordinate modes of `//generate`. |
+| `world/expr/Expression.java` | `worldedit-core/src/main/antlr/.../Expression.g4`, `internal/expression/Functions.java` | **Syntax and function set only.** Independent tree-walking evaluator; no ANTLR, no jlibnoise. Loops and `if` statements are not implemented. Noise functions keep WorldEdit's signatures but use Minecraft's `ImprovedNoise`. |
+| `world/pattern/Pattern.java`, `world/mask/Mask.java` | `worldedit-core/.../extension/factory/parser/**` | **Syntax only.** WorldEdit's parsers are bound to its Extent and BaseBlock types; reimplemented against vanilla block states. |
