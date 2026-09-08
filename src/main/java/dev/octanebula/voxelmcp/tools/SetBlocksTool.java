@@ -120,7 +120,7 @@ public final class SetBlocksTool implements Tool {
         }
         ServerLevel level = Worlds.level(ctx.server(), frame.dimension());
         String description = "set_blocks (" + positions.length + " blocks)";
-        EditStats stats = ctx.editor().run(new SparseJob(description, level, frame, positions, states, options));
+        EditStats stats = ctx.editor().run(new SparseJob(description, level, frame, positions, states, options), ctx.session());
         return ToolResult.text(stats.text(), stats.toJson());
     }
 

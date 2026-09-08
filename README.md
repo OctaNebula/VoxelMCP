@@ -31,15 +31,24 @@ Point Claude Code at it from the project directory (already configured via `.mcp
 claude mcp add --transport http voxelmcp http://127.0.0.1:8642/mcp
 ```
 
-Settings live in `config/voxelmcp.json` (`bind`, `port`, optional bearer `token`).
+Settings live in `config/voxelmcp.json` (`bind`, `port`, optional bearer `token`, limits).
+
+Each MCP client gets its own origin and undo history, keyed by the client name it sends on
+`initialize` (Claude Code, a test script, another agent), stored in the world save under
+`<world>/voxelmcp/` so both survive restarts. Callers that never initialise share the
+`anonymous` entry.
 
 ## Development
 
 ```
-./gradlew build          # jar in build/libs/
-./gradlew runServer      # headless dev server in run/ (EULA and flat world pre-configured)
-scripts/smoke.sh         # drive the endpoint with curl
+./gradlew build            # jar in build/libs/
+./gradlew runServer        # dev server in run/ (game 25565, MCP 8642); EULA, flat creative world, config generated
+./gradlew runTestServer    # second server in run-test/ (game 25566, MCP 8643) for automated tests
+scripts/smoke.sh http://127.0.0.1:8643   # every assertion suite against the test server
 ```
+
+Keep tests on the test server: histories are per client, but the world itself is shared, and a
+regression run on the world you build in is not a good time.
 
 ## Roadmap (MVP)
 
@@ -57,8 +66,8 @@ Reordered after the first live tests (renderer and scale before paste):
 
 - ~~Render tool: server-side voxel raycaster returning a PNG so the model can see its build~~
 - ~~Batch placement and an in-mod script tool for procedural builds at scale~~
-- History tied to the MCP session and persisted with the world; a separate test-server run
-  config so automated tests never touch a play world
+- ~~History tied to the MCP session and persisted with the world; a separate test-server run
+  config so automated tests never touch a play world~~
 - Copy, paste, rotate, flip, stack (roadmap step 5) and schematic import/export
 
 Later: client-side screenshots for vision feedback; an optional Mineflayer bridge for

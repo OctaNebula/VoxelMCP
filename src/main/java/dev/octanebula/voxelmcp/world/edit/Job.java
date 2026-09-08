@@ -76,6 +76,18 @@ public final class Job implements EditJob {
         this.patternContext = new PatternContext(reader, new Random(), center, lineAxis);
     }
 
+    private History history;
+
+    @Override
+    public void setHistory(History history) {
+        this.history = history;
+    }
+
+    @Override
+    public History history() {
+        return history;
+    }
+
     @Override
     public String description() {
         return description;

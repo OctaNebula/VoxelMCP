@@ -15,7 +15,10 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -26,7 +29,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p>Deliberately minimal: every JSON-RPC request gets a plain {@code application/json}
  * response (the spec allows this instead of SSE), notifications get {@code 202}, and there is
- * no server-initiated stream, so {@code GET} answers {@code 405}. Sessions are stateless.
+ * no server-initiated stream, so {@code GET} answers {@code 405}. Sessions: {@code initialize}
+ * is answered with an {@code Mcp-Session-Id}; requests carrying it run as that session, requests
+ * without one run as the shared anonymous session, so curl and scripts keep working.
  */
 public final class McpHttpServer implements AutoCloseable {
     private static final Gson GSON = new Gson();
@@ -36,6 +41,8 @@ public final class McpHttpServer implements AutoCloseable {
     private final ExecutorService executor;
     private final McpServer mcp;
     private final String token;
+    private final Map<String, Session> sessions = new ConcurrentHashMap<>();
+    private final Session anonymous = new Session("anonymous");
 
     public McpHttpServer(VoxelMcpConfig config, McpServer mcp) throws IOException {
         this.mcp = mcp;
@@ -96,7 +103,11 @@ public final class McpHttpServer implements AutoCloseable {
                     ex.getResponseHeaders().add("Allow", "POST");
                     sendText(ex, 405, "method not allowed: this server does not offer an SSE stream; POST JSON-RPC here");
                 }
-                case "DELETE" -> ex.sendResponseHeaders(204, -1); // stateless: nothing to end
+                case "DELETE" -> {
+                    String sid = ex.getRequestHeaders().getFirst("Mcp-Session-Id");
+                    if (sid != null) sessions.remove(sid);
+                    ex.sendResponseHeaders(204, -1);
+                }
                 default -> sendText(ex, 405, "method not allowed");
             }
         } catch (RuntimeException e) {
@@ -113,7 +124,18 @@ public final class McpHttpServer implements AutoCloseable {
             send(ex, 200, JsonRpc.error(null, JsonRpc.PARSE_ERROR, "invalid JSON: " + e.getMessage()));
             return;
         }
-        JsonElement response = mcp.handle(message);
+        String sid = ex.getRequestHeaders().getFirst("Mcp-Session-Id");
+        Session session = sid == null ? null : sessions.get(sid);
+        boolean isInitialize = message.isJsonObject() && message.getAsJsonObject().has("method")
+                && "initialize".equals(message.getAsJsonObject().get("method").getAsString());
+        if (isInitialize) {
+            session = new Session(UUID.randomUUID().toString());
+            sessions.put(session.id, session);
+            if (sessions.size() > 256) sessions.keySet().removeIf(k -> sessions.size() > 200); // crude cap; sessions are cheap
+        }
+        if (session == null) session = anonymous;
+        JsonElement response = mcp.handle(message, session);
+        if (isInitialize) ex.getResponseHeaders().set("Mcp-Session-Id", session.id);
         if (response == null) {
             ex.sendResponseHeaders(202, -1);
         } else {

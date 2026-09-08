@@ -20,4 +20,9 @@ public interface EditJob {
     void finish(History history);
 
     void fail(History history, Throwable t);
+
+    /** The client history this job records into; set by the editor before queueing. */
+    void setHistory(History history);
+
+    History history();
 }

@@ -47,7 +47,7 @@ public final class UndoTool implements Tool {
         JsonArray done = new JsonArray();
         int performed = 0;
         for (int i = 0; i < steps; i++) {
-            EditStats stats = undo ? ctx.editor().undo() : ctx.editor().redo();
+            EditStats stats = undo ? ctx.editor().undo(ctx.session()) : ctx.editor().redo(ctx.session());
             if (stats.visited() == 0) {
                 if (i == 0) text.append(stats.description());
                 else text.append("\n").append(stats.description()).append(" after ").append(performed).append(" step(s)");

@@ -2,60 +2,92 @@ package dev.octanebula.voxelmcp.world.edit;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 
 /**
- * Undo and redo stacks for one server. Server thread only. Old entries are dropped when the
- * total recorded block count or operation count passes the configured caps.
+ * Undo and redo stacks for one client, backed by a {@link HistoryStore} so they survive
+ * restarts. Server thread only. Old entries are dropped (and their files deleted) when the
+ * recorded block count or operation count passes the configured caps.
  */
 public final class History {
-    private final Deque<ChangeSet> undo = new ArrayDeque<>();
-    private final Deque<ChangeSet> redo = new ArrayDeque<>();
+    private final String key;
+    private final HistoryStore store;
+    private final Deque<HistoryEntry> undo = new ArrayDeque<>();
+    private final Deque<HistoryEntry> redo = new ArrayDeque<>();
     private final int maxOperations;
     private final long maxBlocks;
     private long undoBlocks;
+    private long nextSeq;
 
-    public History(int maxOperations, long maxBlocks) {
+    public History(String key, int maxOperations, long maxBlocks, HistoryStore store) {
+        this.key = key;
+        this.store = store;
         this.maxOperations = maxOperations;
         this.maxBlocks = maxBlocks;
+        HistoryStore.Loaded loaded = store.load(key);
+        for (HistoryEntry e : loaded.undo()) {
+            undo.addLast(e);
+            undoBlocks += e.size();
+        }
+        redo.addAll(loaded.redo());
+        nextSeq = loaded.nextSeq();
+    }
+
+    public String key() {
+        return key;
     }
 
     /** Records a completed operation as the newest undoable step and clears the redo stack. */
     public void push(ChangeSet set) {
         if (set.size() == 0) return;
+        for (HistoryEntry e : redo) store.delete(e);
         redo.clear();
-        undo.push(set);
-        undoBlocks += set.size();
+        HistoryEntry entry = store.create(key, nextSeq++, set);
+        undo.push(entry);
+        undoBlocks += entry.size();
         while (undo.size() > 1 && (undo.size() > maxOperations || undoBlocks > maxBlocks)) {
-            undoBlocks -= undo.removeLast().size();
+            HistoryEntry old = undo.removeLast();
+            undoBlocks -= old.size();
+            store.delete(old);
         }
+        // keep only the newest few change sets in memory; the rest come back from disk on demand
+        int i = 0;
+        for (HistoryEntry e : undo) if (i++ >= 3) e.unload();
+        save();
     }
 
-    public ChangeSet popUndo() {
-        ChangeSet set = undo.poll();
-        if (set != null) {
-            undoBlocks -= set.size();
-            redo.push(set);
+    public HistoryEntry popUndo() {
+        HistoryEntry e = undo.poll();
+        if (e != null) {
+            undoBlocks -= e.size();
+            redo.push(e);
+            save();
         }
-        return set;
+        return e;
     }
 
-    public ChangeSet popRedo() {
-        ChangeSet set = redo.poll();
-        if (set != null) {
-            undo.push(set);
-            undoBlocks += set.size();
+    public HistoryEntry popRedo() {
+        HistoryEntry e = redo.poll();
+        if (e != null) {
+            undo.push(e);
+            undoBlocks += e.size();
+            save();
         }
-        return set;
+        return e;
+    }
+
+    private void save() {
+        store.saveIndex(key, List.copyOf(undo), List.copyOf(redo), nextSeq);
     }
 
     /** Newest first. */
-    public java.util.List<ChangeSet> undoList() {
-        return java.util.List.copyOf(undo);
+    public List<HistoryEntry> undoList() {
+        return List.copyOf(undo);
     }
 
     /** Next to redo first. */
-    public java.util.List<ChangeSet> redoList() {
-        return java.util.List.copyOf(redo);
+    public List<HistoryEntry> redoList() {
+        return List.copyOf(redo);
     }
 
     public int undoDepth() {

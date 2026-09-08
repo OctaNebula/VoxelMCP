@@ -20,19 +20,32 @@ import java.util.function.Supplier;
 public final class RevertJob implements EditJob {
     private final MinecraftServer server;
     private final boolean undo;
-    private final Supplier<ChangeSet> source;
+    private final Supplier<HistoryEntry> source;
     private final CompletableFuture<EditStats> future = new CompletableFuture<>();
+    private HistoryEntry entry;
     private ChangeSet set;
     private ServerLevel level;
     private int cursor;
     private int changed;
     private long startNanos;
 
-    /** @param source pops the change set from the history; evaluated on the server thread in {@link #begin}. */
-    public RevertJob(MinecraftServer server, boolean undo, Supplier<ChangeSet> source) {
+    /** @param source pops the entry from the history; evaluated on the server thread in {@link #begin}. */
+    public RevertJob(MinecraftServer server, boolean undo, Supplier<HistoryEntry> source) {
         this.server = server;
         this.undo = undo;
         this.source = source;
+    }
+
+    private History history;
+
+    @Override
+    public void setHistory(History history) {
+        this.history = history;
+    }
+
+    @Override
+    public History history() {
+        return history;
     }
 
     @Override
@@ -53,7 +66,8 @@ public final class RevertJob implements EditJob {
     @Override
     public void begin() {
         startNanos = System.nanoTime();
-        set = source.get();
+        entry = source.get();
+        set = entry == null ? null : entry.changeSet();
         if (set != null) {
             try {
                 level = Worlds.level(server, set.dimension());
@@ -86,9 +100,9 @@ public final class RevertJob implements EditJob {
     @Override
     public void finish(History history) {
         long millis = (System.nanoTime() - startNanos) / 1_000_000;
-        String what = set == null ? (undo ? "nothing to undo" : "nothing to redo")
-                : (undo ? "undid " : "redid ") + set.description();
-        future.complete(new EditStats(what, set == null ? 0 : set.size(), changed, set == null ? 0 : set.size() - changed, 0, 0, millis));
+        String what = entry == null ? (undo ? "nothing to undo" : "nothing to redo")
+                : (undo ? "undid " : "redid ") + entry.description();
+        future.complete(new EditStats(what, entry == null ? 0 : entry.size(), changed, entry == null ? 0 : entry.size() - changed, 0, 0, millis));
     }
 
     @Override
@@ -96,7 +110,4 @@ public final class RevertJob implements EditJob {
         future.completeExceptionally(t);
     }
 
-    public ChangeSet changeSet() {
-        return set;
-    }
 }

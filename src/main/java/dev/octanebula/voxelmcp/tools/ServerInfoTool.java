@@ -45,7 +45,7 @@ public final class ServerInfoTool implements Tool {
             JsonArray dims = new JsonArray();
             Worlds.ids(server).forEach(dims::add);
             o.add("dimensions", dims);
-            Frame frame = ctx.origins().get();
+            Frame frame = ctx.origins().get(ctx.session());
             if (frame != null) o.add("origin", frame.toJson());
             JsonArray players = new JsonArray();
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {

@@ -28,11 +28,11 @@ public final class McpServer {
         this.ctx = ctx;
     }
 
-    public JsonElement handle(JsonElement message) {
+    public JsonElement handle(JsonElement message, Session session) {
         if (message.isJsonArray()) {
             JsonArray out = new JsonArray();
             for (JsonElement m : message.getAsJsonArray()) {
-                JsonElement r = handle(m);
+                JsonElement r = handle(m, session);
                 if (r != null) out.add(r);
             }
             return out.isEmpty() ? null : out;
@@ -55,10 +55,10 @@ public final class McpServer {
 
         try {
             return switch (method) {
-                case "initialize" -> JsonRpc.result(id, initialize(params));
+                case "initialize" -> JsonRpc.result(id, initialize(params, session));
                 case "ping" -> JsonRpc.result(id, new JsonObject());
                 case "tools/list" -> JsonRpc.result(id, listTools());
-                case "tools/call" -> callTool(id, params);
+                case "tools/call" -> callTool(id, params, session);
                 default -> JsonRpc.error(id, JsonRpc.METHOD_NOT_FOUND, "unknown method: " + method);
             };
         } catch (RuntimeException e) {
@@ -67,8 +67,12 @@ public final class McpServer {
         }
     }
 
-    private JsonObject initialize(JsonObject params) {
+    private JsonObject initialize(JsonObject params, Session session) {
         String requested = params.has("protocolVersion") ? params.get("protocolVersion").getAsString() : PROTOCOL_VERSION;
+        if (params.has("clientInfo") && params.get("clientInfo").isJsonObject()) {
+            JsonObject ci = params.getAsJsonObject("clientInfo");
+            if (ci.has("name")) session.setClientName(ci.get("name").getAsString());
+        }
         JsonObject toolsCap = new JsonObject();
         toolsCap.addProperty("listChanged", false);
         JsonObject capabilities = new JsonObject();
@@ -100,7 +104,7 @@ public final class McpServer {
         return result;
     }
 
-    private JsonObject callTool(JsonElement id, JsonObject params) {
+    private JsonObject callTool(JsonElement id, JsonObject params, Session session) {
         String toolName = params.has("name") ? params.get("name").getAsString() : null;
         Tool tool = toolName == null ? null : tools.get(toolName);
         if (tool == null) {
@@ -112,7 +116,7 @@ public final class McpServer {
         ToolResult result;
         long start = System.nanoTime();
         try {
-            result = tool.call(new Args(arguments), ctx);
+            result = tool.call(new Args(arguments), ctx.forSession(session.key()));
         } catch (ToolException e) {
             result = ToolResult.error(e.getMessage());
         } catch (RuntimeException e) {

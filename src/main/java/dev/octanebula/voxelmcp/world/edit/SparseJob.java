@@ -38,6 +38,18 @@ public final class SparseJob implements EditJob {
         this.changes = new ChangeSet(description, frame.dimension());
     }
 
+    private History history;
+
+    @Override
+    public void setHistory(History history) {
+        this.history = history;
+    }
+
+    @Override
+    public History history() {
+        return history;
+    }
+
     @Override
     public String description() {
         return description;

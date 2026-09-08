@@ -61,7 +61,7 @@ public final class SetBlockTool implements Tool {
             return BlockParser.toString(frame.toLocal(level.getBlockState(world)));
         });
         String description = "set_block " + args.string("block") + " at (" + lx + ", " + ly + ", " + lz + ")";
-        ctx.editor().run(new Job(description, level, frame, Region.of(local, local), null, new Pattern.Constant(state, args.string("block")), null, options));
+        ctx.editor().run(new Job(description, level, frame, Region.of(local, local), null, new Pattern.Constant(state, args.string("block")), null, options), ctx.session());
         String after = ServerThread.call(ctx.server(), 10, () -> BlockParser.toString(frame.toLocal(level.getBlockState(world))));
         JsonObject o = new JsonObject();
         o.addProperty("before", before);

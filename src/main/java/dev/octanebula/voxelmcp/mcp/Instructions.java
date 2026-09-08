@@ -42,7 +42,8 @@ public final class Instructions {
             Block updates default to 'connect': fences, walls and stair corners connect, but a
             fragile block next to an edit (floating torch, mid-air door) can pop; switch
             edit_settings to updates 'none' for builds that rely on impossible placements.
-            Every edit is one undo step (undo, redo, history). Shape tools place block states
+            Every edit is one undo step (undo, redo, history). Your origin and history belong to
+            your client and persist with the world; other clients have their own. Shape tools place block states
             literally unless you ask for auto orientation: "stone_brick_stairs[facing=inward,half=auto]"
             in a sphere makes a real stair dome (each stair faces the centre, top half below the
             equator); facing=inward on a fill in walls mode makes an eave; "oak_log[axis=auto]" on a

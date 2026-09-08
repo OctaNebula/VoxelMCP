@@ -79,7 +79,7 @@ final class EditSupport {
         Frame frame = ctx.frame();
         ServerLevel level = Worlds.level(ctx.server(), frame.dimension());
         EditStats stats = ctx.editor().run(new Job(description + maskSuffix(args), level, frame, shape.bounds(), shape.filter(),
-                pattern(args, ctx), mask(args, ctx), options(args, ctx), shape.center(), shape.lineAxis()));
+                pattern(args, ctx), mask(args, ctx), options(args, ctx), shape.center(), shape.lineAxis()), ctx.session());
         return ToolResult.text(stats.text(), stats.toJson());
     }
 
@@ -87,7 +87,7 @@ final class EditSupport {
     static ToolResult run(ToolContext ctx, String description, Frame frame, Region region, Job.ShapeFilter shape,
                           Pattern pattern, Mask mask, EditOptions options) throws ToolException {
         ServerLevel level = Worlds.level(ctx.server(), frame.dimension());
-        EditStats stats = ctx.editor().run(new Job(description, level, frame, region, shape, pattern, mask, options));
+        EditStats stats = ctx.editor().run(new Job(description, level, frame, region, shape, pattern, mask, options), ctx.session());
         JsonObject o = stats.toJson();
         return ToolResult.text(stats.text(), o);
     }

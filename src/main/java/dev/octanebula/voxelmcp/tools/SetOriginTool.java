@@ -92,7 +92,7 @@ public final class SetOriginTool implements Tool {
     }
 
     private static ToolResult apply(ToolContext ctx, Frame frame, String note) {
-        ctx.origins().set(frame);
+        ctx.origins().set(ctx.session(), frame);
         JsonObject o = frame.toJson();
         return ToolResult.text("Origin set.\n" + note + frame.describe(), o);
     }

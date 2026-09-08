@@ -109,3 +109,6 @@ python3 "$(dirname "$0")/smoke_render.py" "$BASE"
 
 section "set_blocks / run_script assertions"
 python3 "$(dirname "$0")/smoke_script.py" "$BASE"
+
+section "per-client origin and history assertions"
+python3 "$(dirname "$0")/smoke_sessions.py" "$BASE" "${WORLD_DIR:-run-test/world}"

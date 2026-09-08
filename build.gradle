@@ -19,7 +19,44 @@ loom {
             sourceSet sourceSets.main
         }
     }
+    runs {
+        // A second server on its own ports and world for automated tests, so scripts never
+        // touch the world you play in: ./gradlew runTestServer, then scripts/smoke.sh http://127.0.0.1:8643
+        testServer {
+            server()
+            name "Test Server (game 25566, MCP 8643)"
+            runDir "run-test"
+        }
+    }
 }
+
+// First-run files for the dev and test servers (EULA, flat creative world, mod port).
+def prepareServerDir = { File dir, int gamePort, int mcpPort ->
+    dir.mkdirs()
+    def eula = new File(dir, "eula.txt")
+    if (!eula.exists()) eula.text = "eula=true\n"
+    def props = new File(dir, "server.properties")
+    if (!props.exists()) props.text = """server-port=${gamePort}
+level-type=minecraft\\:flat
+level-name=world
+view-distance=4
+simulation-distance=4
+online-mode=false
+spawn-protection=0
+difficulty=peaceful
+gamemode=creative
+force-gamemode=true
+pause-when-empty-seconds=0
+motd=VoxelMCP ${gamePort == 25565 ? 'dev' : 'test'} server
+"""
+    def cfgDir = new File(dir, "config"); cfgDir.mkdirs()
+    def cfg = new File(cfgDir, "voxelmcp.json")
+    if (!cfg.exists()) cfg.text = """{ "bind": "127.0.0.1", "port": ${mcpPort}, "scriptTimeoutSeconds": ${gamePort == 25565 ? 60 : 5} }\n"""
+}
+tasks.register('prepareDevServer') { doLast { prepareServerDir(file("run"), 25565, 8642) } }
+tasks.register('prepareTestServer') { doLast { prepareServerDir(file("run-test"), 25566, 8643) } }
+tasks.named('runServer') { dependsOn 'prepareDevServer' }
+tasks.named('runTestServer') { dependsOn 'prepareTestServer' }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"

@@ -79,7 +79,7 @@ public final class RunScriptTool implements Tool {
         }
         String description = "script: " + args.string("description", "run_script") + " (" + result.positions().length + " blocks)";
         ServerLevel level = Worlds.level(ctx.server(), frame.dimension());
-        EditStats stats = ctx.editor().run(new SparseJob(description, level, frame, result.positions(), result.states(), options));
+        EditStats stats = ctx.editor().run(new SparseJob(description, level, frame, result.positions(), result.states(), options), ctx.session());
         text.append(stats.text()).append(" (script ").append(scriptMs).append(" ms)");
         JsonObject statsJson = stats.toJson();
         for (var e : statsJson.entrySet()) o.add(e.getKey(), e.getValue());

@@ -6,6 +6,8 @@ import dev.octanebula.voxelmcp.mcp.ToolException;
 import net.minecraft.server.MinecraftServer;
 
 import java.util.ArrayDeque;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -22,7 +24,8 @@ import java.util.concurrent.TimeoutException;
 public final class Editor {
     private final MinecraftServer server;
     private final VoxelMcpConfig config;
-    private final History history;
+    private final HistoryStore store;
+    private final Map<String, History> histories = new ConcurrentHashMap<>();
     private final ArrayDeque<EditJob> queue = new ArrayDeque<>();
     private EditJob current;
     private volatile EditOptions defaults = EditOptions.DEFAULT;
@@ -30,11 +33,20 @@ public final class Editor {
     public Editor(MinecraftServer server, VoxelMcpConfig config) {
         this.server = server;
         this.config = config;
-        this.history = new History(config.historyMaxOperations, config.historyMaxBlocks);
+        this.store = new HistoryStore(server);
     }
 
-    public History history() {
-        return history;
+    /** The undo history of one client, loaded from the world save on first use. */
+    public History history(String key) {
+        return histories.computeIfAbsent(dev.octanebula.voxelmcp.mcp.Session.sanitize(key),
+                k -> new History(k, config.historyMaxOperations, config.historyMaxBlocks, store));
+    }
+
+    /** Clients with recorded history other than {@code key}. */
+    public java.util.List<String> otherHistories(String key) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String k : store.knownKeys()) if (!k.equals(key)) out.add(k);
+        return out;
     }
 
     /** Session-wide defaults applied when a tool call does not say otherwise. */
@@ -46,8 +58,9 @@ public final class Editor {
         this.defaults = options;
     }
 
-    /** Submits a job and waits for it. Call from any thread except the server thread. */
-    public EditStats run(EditJob job) throws ToolException {
+    /** Submits a job on behalf of a client and waits for it. Call from any thread except the server thread. */
+    public EditStats run(EditJob job, String key) throws ToolException {
+        job.setHistory(history(key));
         if (job.volume() > config.maxBlocksPerOperation) {
             throw new ToolException("the bounding box of '" + job.description() + "' is " + String.format("%,d", job.volume())
                     + " blocks; the limit is " + String.format("%,d", config.maxBlocksPerOperation)
@@ -71,13 +84,15 @@ public final class Editor {
         }
     }
 
-    /** Reverts the newest recorded edit; runs after anything already queued. */
-    public EditStats undo() throws ToolException {
-        return run(new RevertJob(server, true, history::popUndo));
+    /** Reverts the client's newest recorded edit; runs after anything already queued. */
+    public EditStats undo(String key) throws ToolException {
+        History h = history(key);
+        return run(new RevertJob(server, true, h::popUndo), key);
     }
 
-    public EditStats redo() throws ToolException {
-        return run(new RevertJob(server, false, history::popRedo));
+    public EditStats redo(String key) throws ToolException {
+        History h = history(key);
+        return run(new RevertJob(server, false, h::popRedo), key);
     }
 
     /** One slice of work on the server thread; re-queues itself while there is more to do. */
@@ -93,7 +108,7 @@ public final class Editor {
             try {
                 done = current.step(deadline);
             } catch (RuntimeException e) {
-                current.fail(history, e);
+                current.fail(current.history(), e);
                 current = null;
                 continue;
             }
@@ -101,7 +116,7 @@ public final class Editor {
                 server.execute(this::pump);
                 return;
             }
-            current.finish(history);
+            current.finish(current.history());
             current = null;
         }
     }
