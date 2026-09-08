@@ -4,8 +4,6 @@ import dev.octanebula.voxelmcp.mcp.McpHttpServer;
 import dev.octanebula.voxelmcp.mcp.McpServer;
 import dev.octanebula.voxelmcp.mcp.ToolContext;
 import dev.octanebula.voxelmcp.mcp.ToolRegistry;
-import dev.octanebula.voxelmcp.net.ScreenshotPayloads;
-import dev.octanebula.voxelmcp.net.ScreenshotService;
 import dev.octanebula.voxelmcp.tools.BlockEntityTool;
 import dev.octanebula.voxelmcp.tools.CopyTool;
 import dev.octanebula.voxelmcp.tools.CylinderTool;
@@ -39,7 +37,6 @@ import dev.octanebula.voxelmcp.world.OriginStore;
 import dev.octanebula.voxelmcp.world.clipboard.ClipboardStore;
 import dev.octanebula.voxelmcp.world.edit.Editor;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
@@ -72,15 +69,13 @@ public final class VoxelMcp implements ModInitializer {
     @Override
     public void onInitialize() {
         config = VoxelMcpConfig.load();
-        ScreenshotPayloads.register();
-        ScreenshotService.register();
-        ServerLifecycleEvents.SERVER_STARTED.register(VoxelMcp::onServerStarted);
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> stop());
+        // server start/stop are hooked by MinecraftServerMixin; nothing else is needed at init
         LOGGER.info("VoxelMCP {} loaded; MCP endpoint will listen on http://{}:{}/mcp",
                 version(), config.bind, config.port);
     }
 
-    private static void onServerStarted(MinecraftServer server) {
+    /** Called from the server mixin once the level is loaded (dedicated and integrated servers alike). */
+    public static void onServerStarted(MinecraftServer server) {
         stop();
         editor = new Editor(server, config);
         ToolContext ctx = new ToolContext(server, new OriginStore(server), editor, new ClipboardStore());
@@ -126,6 +121,10 @@ public final class VoxelMcp implements ModInitializer {
                     config.bind, config.port, e);
             httpServer = null;
         }
+    }
+
+    public static void onServerStopping() {
+        stop();
     }
 
     private static void stop() {

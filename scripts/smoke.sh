@@ -118,3 +118,6 @@ python3 "$(dirname "$0")/smoke_clipboard.py" "$BASE"
 
 section "properties / block entity / sign / container assertions"
 python3 "$(dirname "$0")/smoke_entities.py" "$BASE"
+
+section "screenshot channel assertions (fake client)"
+python3 "$(dirname "$0")/smoke_screenshot.py" "$BASE"

@@ -3,8 +3,12 @@
     "minVersion": "0.8",
     "package": "dev.octanebula.voxelmcp.mixin",
     "compatibilityLevel": "JAVA_21",
+    "mixins": [
+        "MinecraftServerMixin"
+    ],
     "client": [
-        "client.GameRendererMixin"
+        "client.GuiMixin",
+        "client.ItemInHandRendererMixin"
     ],
     "injectors": {
         "defaultRequire": 1

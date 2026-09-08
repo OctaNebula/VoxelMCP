@@ -18,7 +18,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import static dev.octanebula.voxelmcp.mcp.Schema.opt;
@@ -32,10 +31,11 @@ public final class ScreenshotTool implements Tool {
 
     @Override
     public String description() {
-        return "A real in-game screenshot with full lighting and textures, rendered by a player's client from a virtual camera: "
-                + "nobody is moved. Needs a player online whose client has VoxelMCP installed (singleplayer always does), and the "
-                + "camera must be within that player's view distance, since the client only has chunks loaded near them. Slower "
-                + "than render (about a second), so use render for quick checks and this for final looks. The HUD is hidden in the shot.";
+        return "A real in-game screenshot with full lighting, textures and sky, rendered by a player's game client. The tool "
+                + "borrows that player's view for about a second: their screen shows the camera position, the frame is captured "
+                + "with no HUD or hand, and their view returns; the player entity itself does not move. Needs a player online whose "
+                + "client runs VoxelMCP (it must be able to reach this endpoint), and the camera must be within their view distance. "
+                + "Use render for quick checks and this for final looks.";
     }
 
     @Override
@@ -79,11 +79,28 @@ public final class ScreenshotTool implements Tool {
         }
         final float fyaw = yaw, fpitch = pitch;
 
-        ServerPlayer player = ServerThread.call(ctx.server(), 10, () -> {
-            ServerPlayer p = SetOriginTool.findPlayer(ctx.server(), playerName, "take a screenshot through; a player with the mod on their client must be in the world, or use render");
-            if (!ScreenshotService.clientHasMod(p)) {
-                throw new ToolException(p.getName().getString() + "'s client does not have VoxelMCP installed, so it cannot take screenshots. "
-                        + "Install the mod on that client (Fabric + Fabric API + the VoxelMCP jar), or use render.");
+        // which client: an online player whose game client is polling this endpoint
+        String target = ServerThread.call(ctx.server(), 10, () -> {
+            java.util.List<String> connected = ScreenshotService.connectedClients();
+            ServerPlayer p = null;
+            if (playerName != null) {
+                p = SetOriginTool.findPlayer(ctx.server(), playerName, "take a screenshot through");
+            } else {
+                for (ServerPlayer sp : ctx.server().getPlayerList().getPlayers()) {
+                    if (ScreenshotService.clientConnected(sp.getName().getString())) {
+                        p = sp;
+                        break;
+                    }
+                }
+                if (p == null && !connected.isEmpty() && ctx.server().getPlayerList().getPlayers().isEmpty()) {
+                    return connected.getFirst(); // a client polling without a matching online player (test harness); no world checks possible
+                }
+                if (p == null) p = SetOriginTool.findPlayer(ctx.server(), null, "take a screenshot through; a player whose client runs VoxelMCP must be in the world, or use render");
+            }
+            if (!ScreenshotService.clientConnected(p.getName().getString())) {
+                throw new ToolException(p.getName().getString() + "'s game client is not running VoxelMCP (nothing is polling this endpoint for them). "
+                        + "Install the mod on that client (Fabric loader + the VoxelMCP jar; it looks for the endpoint at http://127.0.0.1:8642 by "
+                        + "default, configurable in config/voxelmcp-client.json), or use render.");
             }
             if (!Worlds.id(p.level()).equals(frame.dimension())) {
                 throw new ToolException(p.getName().getString() + " is in " + Worlds.id(p.level()) + ", not the origin's dimension " + frame.dimension());
@@ -95,26 +112,25 @@ public final class ScreenshotTool implements Tool {
                 throw new ToolException(String.format(java.util.Locale.ROOT, "the camera is %.0f blocks from %s but their client only has chunks within about %.0f blocks; "
                         + "move the camera closer, ask the player to come nearer, or use render", dist, p.getName().getString(), reach));
             }
-            return p;
+            return p.getName().getString();
         });
 
-        CompletableFuture<byte[]> future = ServerThread.call(ctx.server(), 10, () -> ScreenshotService.request(player, eye.x, eye.y, eye.z, fyaw, fpitch, delay, maxWidth, fov));
+        CompletableFuture<byte[]> future = ScreenshotService.request(target, eye.x, eye.y, eye.z, fyaw, fpitch, delay, maxWidth, fov);
         byte[] png;
         try {
-            png = future.get(30, TimeUnit.SECONDS);
+            png = ScreenshotService.await(future, 30);
         } catch (TimeoutException e) {
-            throw new ToolException("screenshot failed: the client did not answer within 30 s");
+            throw new ToolException("screenshot failed: " + target + "'s client did not answer within 30 s");
         } catch (ExecutionException e) {
             throw new ToolException("screenshot failed: " + (e.getCause() == null ? e.toString() : e.getCause().getMessage()));
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ToolException("screenshot failed: interrupted");
+        } catch (Exception e) {
+            throw new ToolException("screenshot failed: " + e);
         }
 
         JsonObject o = new JsonObject();
         o.addProperty("bytes", png.length);
-        o.addProperty("player", player.getName().getString());
-        String text = "Screenshot rendered by " + player.getName().getString() + "'s client from local (" + at.toShortString() + ")"
+        o.addProperty("player", target);
+        String text = "Screenshot rendered by " + target + "'s client from local (" + at.toShortString() + ")"
                 + (args.has("look_at") ? " looking at (" + args.pos("look_at").toShortString() + ")" : String.format(" yaw %.0f pitch %.0f", args.number("yaw", 0), args.number("pitch", 0)))
                 + (fov != 0 ? ", fov " + fov : "") + ".";
         return ToolResult.image(text, png, o);

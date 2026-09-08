@@ -18,14 +18,16 @@ see the result. Everything below the roadmap is verified by the assertion suites
 
 ## Requirements
 
-- Minecraft 26.2 (Java Edition), Fabric Loader 0.19.5+, Fabric API
+- Minecraft 26.2 (Java Edition), Fabric Loader 0.19.5+
 - Java 25
-- Optional, for the `screenshot` tool: the same mod installed on the client
+- Optional, for the `screenshot` tool: the same jar installed on the game client
+
+No other mods. Fabric API is not used; the mod's only bundled library is Rhino for scripting.
 
 ## Running
 
 Drop the jar from `build/libs/` into your `mods/` folder on a dedicated server or a Fabric
-client (the integrated singleplayer server works too). When a world is up, the MCP endpoint
+client (the integrated singleplayer server works too). Nothing else is required. When a world is up, the MCP endpoint
 listens at `http://127.0.0.1:8642/mcp` (Streamable HTTP, JSON responses).
 
 Point Claude Code at it from the project directory (already configured via `.mcp.json`), or:
@@ -88,12 +90,18 @@ to compare models over time.
 ## Seeing the build
 
 `render` is a server-side software raycaster: any box, any side, real textures and block
-shapes, in well under a second, no client needed. `screenshot` is the real thing: a player's
-client renders the world from a virtual camera (an invisible client-side entity, so nobody
-moves), hides the HUD, captures the frame and streams it back. It needs the mod installed on
-the client (Fabric + Fabric API + this jar); singleplayer has it by default, a vanilla client
-joining a dedicated server does not, and the tool says so. The camera must be within the
-player's view distance, since the client only has chunks loaded near them.
+shapes, in well under a second, no client needed. `screenshot` is the real thing, rendered by a
+player's game client. The tool borrows that player's view for about a second: their screen
+shows the camera position, the frame is captured without HUD or hand, and their view returns.
+The player entity itself never moves. It needs the jar installed on the client; singleplayer
+has it by default, a vanilla client joining a dedicated server does not, and the tool says so.
+The camera must be within the player's view distance, since the client only has chunks loaded
+near them.
+
+The client mod talks to the server over the MCP HTTP endpoint (it long-polls for capture
+requests and posts the PNG back), not over Minecraft packets. It looks for
+`http://127.0.0.1:8642` by default; set `endpoint` and `token` in `config/voxelmcp-client.json`
+on the client for a remote server, and bind the server endpoint accordingly.
 
 ## Block states and block entities
 

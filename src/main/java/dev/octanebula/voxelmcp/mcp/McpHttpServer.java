@@ -57,6 +57,8 @@ public final class McpHttpServer implements AutoCloseable {
         this.http.setExecutor(executor);
         this.http.createContext("/mcp", this::handleMcp);
         this.http.createContext("/health", this::handleHealth);
+        this.http.createContext("/client/poll", this::handleClientPoll);
+        this.http.createContext("/client/result/", this::handleClientResult);
     }
 
     public void start() {
@@ -71,6 +73,81 @@ public final class McpHttpServer implements AutoCloseable {
             executor.awaitTermination(2, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Long-poll for the next screenshot request addressed to this client's player name. */
+    private void handleClientPoll(HttpExchange ex) throws IOException {
+        try (ex) {
+            if (!authorized(ex)) {
+                sendText(ex, 401, "unauthorized");
+                return;
+            }
+            String query = ex.getRequestURI().getRawQuery();
+            String player = null;
+            if (query != null) {
+                for (String kv : query.split("&")) {
+                    int eq = kv.indexOf('=');
+                    if (eq > 0 && kv.substring(0, eq).equals("player")) {
+                        player = java.net.URLDecoder.decode(kv.substring(eq + 1), StandardCharsets.UTF_8);
+                    }
+                }
+            }
+            if (player == null || player.isBlank()) {
+                sendText(ex, 400, "missing player query parameter");
+                return;
+            }
+            if (ex.getRequestMethod().equals("DELETE")) {
+                dev.octanebula.voxelmcp.net.ScreenshotService.disconnect(player);
+                ex.sendResponseHeaders(204, -1);
+                return;
+            }
+            dev.octanebula.voxelmcp.net.ScreenshotService.Request r;
+            try {
+                r = dev.octanebula.voxelmcp.net.ScreenshotService.poll(player, 25_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                ex.sendResponseHeaders(204, -1);
+                return;
+            }
+            if (r == null) {
+                ex.sendResponseHeaders(204, -1);
+            } else {
+                send(ex, 200, r.toJson());
+            }
+        }
+    }
+
+    /** A client posting the PNG (image/png) or a JSON error for a request id. */
+    private void handleClientResult(HttpExchange ex) throws IOException {
+        try (ex) {
+            if (!authorized(ex)) {
+                sendText(ex, 401, "unauthorized");
+                return;
+            }
+            String path = ex.getRequestURI().getPath();
+            int id;
+            try {
+                id = Integer.parseInt(path.substring(path.lastIndexOf('/') + 1));
+            } catch (NumberFormatException e) {
+                sendText(ex, 400, "bad request id");
+                return;
+            }
+            byte[] body = ex.getRequestBody().readAllBytes();
+            String type = ex.getRequestHeaders().getFirst("Content-Type");
+            boolean ok;
+            if (type != null && type.startsWith("image/png")) {
+                ok = dev.octanebula.voxelmcp.net.ScreenshotService.complete(id, body, null);
+            } else {
+                String reason;
+                try {
+                    reason = JsonParser.parseString(new String(body, StandardCharsets.UTF_8)).getAsJsonObject().get("error").getAsString();
+                } catch (RuntimeException e) {
+                    reason = "client reported an error";
+                }
+                ok = dev.octanebula.voxelmcp.net.ScreenshotService.complete(id, null, reason);
+            }
+            sendText(ex, ok ? 200 : 404, ok ? "ok" : "unknown or expired request id");
         }
     }
 
