@@ -31,6 +31,8 @@ public final class VoxelMcpConfig {
      * config/voxelmcp/assets/) when block textures are not on the classpath, i.e. on a dedicated server.
      */
     public boolean downloadClientAssets = true;
+    /** Wall-clock limit for one run_script call. */
+    public int scriptTimeoutSeconds = 60;
     /** Largest box the render tool will snapshot. */
     public long maxRenderBlocks = 4_000_000;
     /** Undo history caps. */

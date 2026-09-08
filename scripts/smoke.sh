@@ -106,3 +106,6 @@ python3 "$(dirname "$0")/smoke_orient.py" "$BASE"
 
 section "render assertions"
 python3 "$(dirname "$0")/smoke_render.py" "$BASE"
+
+section "set_blocks / run_script assertions"
+python3 "$(dirname "$0")/smoke_script.py" "$BASE"

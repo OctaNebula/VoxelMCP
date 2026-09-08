@@ -25,6 +25,10 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // JavaScript engine for run_script (MPL-2.0), bundled inside the mod jar
+    implementation "org.mozilla:rhino:${project.rhino_version}"
+    include "org.mozilla:rhino:${project.rhino_version}"
 }
 
 processResources {

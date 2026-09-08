@@ -56,7 +56,7 @@ scripts/smoke.sh         # drive the endpoint with curl
 Reordered after the first live tests (renderer and scale before paste):
 
 - ~~Render tool: server-side voxel raycaster returning a PNG so the model can see its build~~
-- Batch placement and an in-mod script tool for procedural builds at scale
+- ~~Batch placement and an in-mod script tool for procedural builds at scale~~
 - History tied to the MCP session and persisted with the world; a separate test-server run
   config so automated tests never touch a play world
 - Copy, paste, rotate, flip, stack (roadmap step 5) and schematic import/export
@@ -64,7 +64,15 @@ Reordered after the first live tests (renderer and scale before paste):
 Later: client-side screenshots for vision feedback; an optional Mineflayer bridge for
 player-perspective tasks; a versioned benchmark set to compare models over time.
 
+## Scripting
+
+`run_script` executes JavaScript inside the server against a block buffer and applies the
+result as one undo step. It exposes `set`, `get`, `fill`, `sphere`, `cylinder`, `pyramid`,
+`line`, the noise functions, and `log`, all in local coordinates with the same pattern syntax
+as the tools. The engine is Mozilla Rhino (bundled): ES6 `let`/`const`, arrow functions,
+template strings and destructuring work; classes do not. No Java access, no network.
+
 ## License
 
 GPL-3.0-or-later. Parts adapted from [WorldEdit](https://github.com/EngineHub/WorldEdit); see
-`THIRD_PARTY.md`.
+`THIRD_PARTY.md`. Bundles [Rhino](https://github.com/mozilla/rhino) (MPL-2.0).

@@ -35,7 +35,10 @@ public final class Instructions {
 
             Shapes: fill (boxes; modes solid/walls/faces), sphere, cylinder, pyramid, line, and
             generate, which places a pattern wherever a WorldEdit-style expression is true. All take
-            a pattern, an optional mask and 'hollow'. Prefer bulk tools over set_block. Physics is off by default: nothing falls or flows.
+            a pattern, an optional mask and 'hollow'. For anything procedural, organic or detailed at
+            scale (a dragon, a tree, a facade with many features) write a run_script: JavaScript with
+            set/fill/sphere/cylinder/line and noise, applied as one undo step. set_blocks places an
+            explicit list. Prefer bulk tools over set_block. Physics is off by default: nothing falls or flows.
             Block updates default to 'connect': fences, walls and stair corners connect, but a
             fragile block next to an edit (floating torch, mid-air door) can pop; switch
             edit_settings to updates 'none' for builds that rely on impossible placements.

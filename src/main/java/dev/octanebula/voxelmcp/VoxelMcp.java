@@ -16,6 +16,8 @@ import dev.octanebula.voxelmcp.tools.PyramidTool;
 import dev.octanebula.voxelmcp.tools.RenderTool;
 import dev.octanebula.voxelmcp.tools.ReplaceTool;
 import dev.octanebula.voxelmcp.tools.RunCommandTool;
+import dev.octanebula.voxelmcp.tools.RunScriptTool;
+import dev.octanebula.voxelmcp.tools.SetBlocksTool;
 import dev.octanebula.voxelmcp.tools.ServerInfoTool;
 import dev.octanebula.voxelmcp.tools.SetBlockTool;
 import dev.octanebula.voxelmcp.tools.SetOriginTool;
@@ -74,6 +76,8 @@ public final class VoxelMcp implements ModInitializer {
                 .register(new GetBlockTool())
                 .register(new SetBlockTool())
                 .register(new FillTool())
+                .register(new SetBlocksTool())
+                .register(new RunScriptTool())
                 .register(new ReplaceTool())
                 .register(new SphereTool())
                 .register(new CylinderTool())

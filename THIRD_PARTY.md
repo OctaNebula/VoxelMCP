@@ -30,3 +30,9 @@ game's own assets: the classpath in singleplayer and in development, or a client
 server downloads from Mojang once into `config/voxelmcp/assets/` (disable with
 `downloadClientAssets` in `config/voxelmcp.json`). Without textures the renderer falls back to
 the averaged colours.
+
+## Rhino (Mozilla)
+
+- Upstream: https://github.com/mozilla/rhino, version 1.8.0
+- License: Mozilla Public License 2.0
+- Bundled unmodified as a nested jar (`META-INF/jars/rhino-1.8.0.jar`) for the `run_script` tool.
