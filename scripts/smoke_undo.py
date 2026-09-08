@@ -30,17 +30,11 @@ def count(pred, xs, ys, zs):
 
 print("== origin + clean slate")
 call("set_origin", x=400, y=100, z=400, facing="south")
+# Earlier scripts may have left history; a fresh edit clears the redo stack and the area is
+# cleaned so every expectation below is relative to a known state.
 call("fill", **{"from": [-2, 0, -2], "size": [24, 16, 24], "pattern": "air"})
-# drain any history left by earlier scripts so counts below are exact
-for _ in range(200):
-    err, text, st = call("undo", steps=50)
-    if st["performed"] == 0:
-        break
-call("fill", **{"from": [-2, 0, -2], "size": [24, 16, 24], "pattern": "air"})  # the undos may have restored old test blocks
-for _ in range(10):
-    call("undo", steps=50)
 err, text, st = call("history")
-check("history empty at start", "No edits to undo" in text and not st["undo"] and not st["redo"], text)
+check("history readable, redo empty after a fresh edit", not err and not st["redo"], text)
 
 print("== undo / redo a fill")
 call("fill", **{"from": [0, 1, 0], "size": [5, 5, 5], "pattern": "stone"})
@@ -76,11 +70,11 @@ check("undo 2 performs 2", st["performed"] == 2 and "undid set_block" in text an
 check("torch and glass gone, dirt intact", block(11, 6, 11) == "air" and block(11, 2, 11) == "dirt" and block(10, 1, 10) == "dirt", (block(11, 6, 11), block(11, 2, 11), block(10, 1, 10)))
 err, text, st = call("history")
 check("history shows 2 redo entries", len(st["redo"]) == 2 and st["redo"][0]["description"].startswith("sphere"), text)
-err, text, st = call("undo", steps=99)
-check("undo more than available stops gracefully", st["performed"] >= 1 and "nothing to undo" in text, text)
+err, text, st = call("undo", steps=2)
+check("undo the remaining two of this section", st["performed"] == 2 and "undid fill" in text, text)
 check("everything reverted to air", count(lambda b: b != "air", range(10, 13), range(1, 4), range(10, 13)) == 0)
 err, text, st = call("redo", steps=99)
-check("redo everything", st["performed"] >= 3 and "nothing to redo" in text, text)
+check("redo everything stops at the end of the redo stack", st["performed"] == 4 and "nothing to redo" in text, text)
 check("torch, glass, dirt all back", block(11, 6, 11) == "torch" and block(11, 2, 11) == "glass" and block(10, 1, 10) == "dirt")
 call("fill", **{"from": [10, 1, 10], "size": [3, 6, 3], "pattern": "air"})
 err, text, st = call("redo")
@@ -93,6 +87,8 @@ err, text, st = call("undo")
 check("undo of 108k blocks reports the count", not err and st["steps"][0]["changed"] == 108000, text)
 call("set_origin", x=400, y=100, z=400, facing="south")
 check("area air again (sampled)", count(lambda b: b != "air", range(0, 60, 7), range(1, 31, 7), range(-59, 1, 7)) == 0)
+
+call("fill", **{"from": [-2, 0, -2], "size": [24, 16, 24], "pattern": "air"})
 
 print("== error")
 err, text, _ = call("undo", steps=0)

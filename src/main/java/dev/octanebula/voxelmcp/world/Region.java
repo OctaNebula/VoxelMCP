@@ -55,6 +55,10 @@ public record Region(int minX, int minY, int minZ, int maxX, int maxY, int maxZ)
         return x == minX || x == maxX || z == minZ || z == maxZ;
     }
 
+    public double[] center() {
+        return new double[]{(minX + maxX) / 2.0, (minY + maxY) / 2.0, (minZ + maxZ) / 2.0};
+    }
+
     public String describe() {
         return "(" + minX + ", " + minY + ", " + minZ + ") to (" + maxX + ", " + maxY + ", " + maxZ + "), "
                 + sizeX() + "x" + sizeY() + "x" + sizeZ();

@@ -5,6 +5,8 @@ import dev.octanebula.voxelmcp.world.LocalWorld;
 import dev.octanebula.voxelmcp.world.Region;
 import dev.octanebula.voxelmcp.world.mask.Mask;
 import dev.octanebula.voxelmcp.world.pattern.Pattern;
+import dev.octanebula.voxelmcp.world.pattern.PatternContext;
+import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
@@ -39,10 +41,10 @@ public final class Job implements EditJob {
     final EditOptions options;
     final CompletableFuture<EditStats> future = new CompletableFuture<>();
 
-    private final Random random = new Random();
     private final int flags;
     private final ChangeSet changes;
     private final LocalWorld reader;
+    private final PatternContext patternContext;
     private Phase phase = Phase.PLACE;
     private long cursor;
     private int notifyCursor;
@@ -51,6 +53,12 @@ public final class Job implements EditJob {
 
     public Job(String description, ServerLevel level, Frame frame, Region region, ShapeFilter shape,
                Pattern pattern, Mask mask, EditOptions options) {
+        this(description, level, frame, region, shape, pattern, mask, options, region.center(), null);
+    }
+
+    /** @param center what {@code facing=inward} points at; null when the operation has no meaningful centre */
+    public Job(String description, ServerLevel level, Frame frame, Region region, ShapeFilter shape,
+               Pattern pattern, Mask mask, EditOptions options, double[] center, Direction.Axis lineAxis) {
         this.description = description;
         this.level = level;
         this.frame = frame;
@@ -65,6 +73,7 @@ public final class Job implements EditJob {
             BlockPos w = frame.toWorld(x, y, z);
             return level.isInWorldBounds(w) ? frame.toLocal(level.getBlockState(w)) : Blocks.AIR.defaultBlockState();
         };
+        this.patternContext = new PatternContext(reader, new Random(), center, lineAxis);
     }
 
     @Override
@@ -112,7 +121,7 @@ public final class Job implements EditJob {
                 masked++;
                 continue;
             }
-            BlockState nextWorld = frame.toWorld(pattern.apply(reader, random, x, y, z, currentLocal));
+            BlockState nextWorld = frame.toWorld(pattern.apply(patternContext, x, y, z, currentLocal));
             if (nextWorld == currentWorld) {
                 unchanged++;
                 continue;

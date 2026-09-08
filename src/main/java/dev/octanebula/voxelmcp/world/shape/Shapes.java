@@ -20,6 +20,7 @@ import dev.octanebula.voxelmcp.world.Region;
 import dev.octanebula.voxelmcp.world.edit.Job;
 import dev.octanebula.voxelmcp.world.expr.Expression;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -51,7 +52,7 @@ public final class Shapes {
             if (!hollow) return true;
             return !(lengthSq(dx + ix, dy, dz) <= 1 && lengthSq(dx, dy + iy, dz) <= 1 && lengthSq(dx, dy, dz + iz) <= 1);
         };
-        return new Shape(bounds, filter);
+        return new Shape(bounds, filter).withCenter(c.getX(), c.getY(), c.getZ());
     }
 
     /** Elliptic cylinder standing on {@code base}; a negative height extends downward. */
@@ -71,7 +72,7 @@ public final class Shapes {
             if (!hollow) return true;
             return !(lengthSq(dx + ix, dz) <= 1 && lengthSq(dx, dz + iz) <= 1);
         };
-        return new Shape(bounds, filter);
+        return new Shape(bounds, filter).withCenter(base.getX(), baseY, base.getZ());
     }
 
     /**
@@ -88,7 +89,7 @@ public final class Shapes {
             if (dx > h || dz > h) return false;
             return !hollow || dx == h || dz == h;
         };
-        return new Shape(bounds, filter);
+        return new Shape(bounds, filter).withCenter(base.getX(), base.getY(), base.getZ());
     }
 
     /** Straight line of blocks between two points, thickened to {@code radius}; hollow keeps the surface. */
@@ -132,7 +133,9 @@ public final class Shapes {
             maxZ = Math.max(maxZ, BlockPos.getZ(p));
         }
         Set<Long> points = set;
-        return new Shape(new Region(minX, minY, minZ, maxX, maxY, maxZ), (x, y, z) -> points.contains(BlockPos.asLong(x, y, z)));
+        Direction.Axis axis = dx >= dy && dx >= dz ? Direction.Axis.X : (dy >= dz ? Direction.Axis.Y : Direction.Axis.Z);
+        Region bounds = new Region(minX, minY, minZ, maxX, maxY, maxZ);
+        return new Shape(bounds, (x, y, z) -> points.contains(BlockPos.asLong(x, y, z)), bounds.center(), axis);
     }
 
     private static Set<Long> balloon(Set<Long> set, double radius) {

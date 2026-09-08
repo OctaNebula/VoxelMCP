@@ -50,6 +50,9 @@ public final class SetBlockTool implements Tool {
         int lx = args.integer("x"), ly = args.integer("y"), lz = args.integer("z");
         BlockPos local = new BlockPos(lx, ly, lz);
         BlockPos world = frame.toWorld(local);
+        if (args.string("block").contains("=auto") || args.string("block").contains("=inward") || args.string("block").contains("=outward")) {
+            throw new ToolException("auto orientation (facing=inward/outward, half=auto, axis=auto) needs a shape; use fill or a shape tool, or give the facing explicitly");
+        }
         BlockState state = BlockParser.parse(ctx.server(), args.string("block"));
         EditOptions options = EditSupport.options(args, ctx);
         ServerLevel level = Worlds.level(ctx.server(), frame.dimension());

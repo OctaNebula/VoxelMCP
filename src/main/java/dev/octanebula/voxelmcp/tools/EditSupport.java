@@ -77,7 +77,10 @@ final class EditSupport {
     /** Runs a shape with the standard pattern/mask/options arguments. */
     static ToolResult runShape(Args args, ToolContext ctx, String description, Shape shape) throws ToolException {
         Frame frame = ctx.frame();
-        return run(ctx, description + maskSuffix(args), frame, shape.bounds(), shape.filter(), pattern(args, ctx), mask(args, ctx), options(args, ctx));
+        ServerLevel level = Worlds.level(ctx.server(), frame.dimension());
+        EditStats stats = ctx.editor().run(new Job(description + maskSuffix(args), level, frame, shape.bounds(), shape.filter(),
+                pattern(args, ctx), mask(args, ctx), options(args, ctx), shape.center(), shape.lineAxis()));
+        return ToolResult.text(stats.text(), stats.toJson());
     }
 
     /** Runs a job over {@code region} filtered by {@code shape} and formats the result. */

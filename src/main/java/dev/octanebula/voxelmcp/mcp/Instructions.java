@@ -38,7 +38,10 @@ public final class Instructions {
             fragile block next to an edit (floating torch, mid-air door) can pop; switch
             edit_settings to updates 'none' for builds that rely on impossible placements.
             Every edit is one undo step (undo, redo, history). Shape tools place block states
-            literally: stairs in a sphere all face the same way unless you orient them.
+            literally unless you ask for auto orientation: "stone_brick_stairs[facing=inward,half=auto]"
+            in a sphere makes a real stair dome (each stair faces the centre, top half below the
+            equator); facing=inward on a fill in walls mode makes an eave; "oak_log[axis=auto]" on a
+            line follows the line. facing=outward is the opposite.
             Property semantics follow vanilla: for stairs, facing is the direction the step rises
             toward, so a viewer standing on that side sees the flat tall back; to show someone the
             step, face the stairs away from them. Doors and most furniture face their front toward
