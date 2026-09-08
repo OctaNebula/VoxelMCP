@@ -1,0 +1,72 @@
+package dev.octanebula.voxelmcp;
+
+import dev.octanebula.voxelmcp.mcp.McpHttpServer;
+import dev.octanebula.voxelmcp.mcp.McpServer;
+import dev.octanebula.voxelmcp.mcp.ToolContext;
+import dev.octanebula.voxelmcp.mcp.ToolRegistry;
+import dev.octanebula.voxelmcp.tools.GetBlockTool;
+import dev.octanebula.voxelmcp.tools.ServerInfoTool;
+import dev.octanebula.voxelmcp.tools.SetBlockTool;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.server.MinecraftServer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+
+/**
+ * Mod entrypoint. Boots the MCP endpoint when a server (dedicated or integrated) starts
+ * and tears it down when it stops.
+ */
+public final class VoxelMcp implements ModInitializer {
+    public static final String MOD_ID = "voxelmcp";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    private static VoxelMcpConfig config;
+    private static McpHttpServer httpServer;
+
+    public static String version() {
+        return FabricLoader.getInstance().getModContainer(MOD_ID)
+                .map(c -> c.getMetadata().getVersion().getFriendlyString())
+                .orElse("dev");
+    }
+
+    @Override
+    public void onInitialize() {
+        config = VoxelMcpConfig.load();
+        ServerLifecycleEvents.SERVER_STARTED.register(VoxelMcp::onServerStarted);
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> stop());
+        LOGGER.info("VoxelMCP {} loaded; MCP endpoint will listen on http://{}:{}/mcp",
+                version(), config.bind, config.port);
+    }
+
+    private static void onServerStarted(MinecraftServer server) {
+        stop();
+        ToolContext ctx = new ToolContext(server);
+        ToolRegistry tools = new ToolRegistry()
+                .register(new ServerInfoTool())
+                .register(new GetBlockTool())
+                .register(new SetBlockTool());
+        McpServer mcp = new McpServer("voxelmcp", version(), tools, ctx);
+        try {
+            httpServer = new McpHttpServer(config, mcp);
+            httpServer.start();
+            LOGGER.info("MCP endpoint ready at http://{}:{}/mcp ({} tools)",
+                    config.bind, config.port, tools.size());
+        } catch (IOException e) {
+            LOGGER.error("Could not start MCP endpoint on {}:{} — is the port in use?",
+                    config.bind, config.port, e);
+            httpServer = null;
+        }
+    }
+
+    private static void stop() {
+        if (httpServer != null) {
+            httpServer.close();
+            httpServer = null;
+            LOGGER.info("MCP endpoint stopped");
+        }
+    }
+}

@@ -1,0 +1,88 @@
+package dev.octanebula.voxelmcp.mcp;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+
+/**
+ * Typed, validated access to a tool call's arguments. Every failure is a {@link ToolException}
+ * whose message names the argument and what was expected, so the model can fix the call.
+ */
+public final class Args {
+    private final JsonObject json;
+
+    public Args(JsonObject json) {
+        this.json = json == null ? new JsonObject() : json;
+    }
+
+    public JsonObject raw() {
+        return json;
+    }
+
+    public boolean has(String name) {
+        return json.has(name) && !json.get(name).isJsonNull();
+    }
+
+    public String string(String name) throws ToolException {
+        JsonElement e = require(name);
+        if (!(e instanceof JsonPrimitive p) || !p.isString()) {
+            throw new ToolException("argument '" + name + "' must be a string, got " + describe(e));
+        }
+        return p.getAsString();
+    }
+
+    public String string(String name, String fallback) throws ToolException {
+        return has(name) ? string(name) : fallback;
+    }
+
+    public int integer(String name) throws ToolException {
+        JsonElement e = require(name);
+        if (!(e instanceof JsonPrimitive p) || !p.isNumber()) {
+            throw new ToolException("argument '" + name + "' must be an integer, got " + describe(e));
+        }
+        double d = p.getAsDouble();
+        if (d != Math.rint(d) || Math.abs(d) > Integer.MAX_VALUE) {
+            throw new ToolException("argument '" + name + "' must be a whole number, got " + p);
+        }
+        return (int) d;
+    }
+
+    public int integer(String name, int fallback) throws ToolException {
+        return has(name) ? integer(name) : fallback;
+    }
+
+    public double number(String name) throws ToolException {
+        JsonElement e = require(name);
+        if (!(e instanceof JsonPrimitive p) || !p.isNumber()) {
+            throw new ToolException("argument '" + name + "' must be a number, got " + describe(e));
+        }
+        return p.getAsDouble();
+    }
+
+    public double number(String name, double fallback) throws ToolException {
+        return has(name) ? number(name) : fallback;
+    }
+
+    public boolean bool(String name, boolean fallback) throws ToolException {
+        if (!has(name)) return fallback;
+        JsonElement e = json.get(name);
+        if (!(e instanceof JsonPrimitive p) || !p.isBoolean()) {
+            throw new ToolException("argument '" + name + "' must be true or false, got " + describe(e));
+        }
+        return p.getAsBoolean();
+    }
+
+    private JsonElement require(String name) throws ToolException {
+        if (!has(name)) throw new ToolException("missing required argument '" + name + "'");
+        return json.get(name);
+    }
+
+    private static String describe(JsonElement e) {
+        if (e.isJsonNull()) return "null";
+        if (e.isJsonArray()) return "an array";
+        if (e.isJsonObject()) return "an object";
+        JsonPrimitive p = e.getAsJsonPrimitive();
+        if (p.isString()) return "the string \"" + p.getAsString() + "\"";
+        return p.toString();
+    }
+}

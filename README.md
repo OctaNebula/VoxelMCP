@@ -1,0 +1,60 @@
+# VoxelMCP
+
+A [Model Context Protocol](https://modelcontextprotocol.io) server that runs *inside* Minecraft
+as a Fabric mod, built for one question: **how good are AI agents at Minecraft builds?**
+
+Existing Minecraft MCP servers puppeteer a fake player through Mineflayer, so every block
+placement obeys reach, inventory, and line-of-sight rules and the model spends its tokens on
+navigation instead of design. VoxelMCP has direct, server-side world access: any coordinate,
+any block, thousands of blocks per call, undo, and WorldEdit-style patterns, masks, and
+transforms, all designed so the model describes intent and the mod computes voxels.
+
+## Status
+
+Early. The MCP transport, tool framework, and a few proof-of-life tools work end to end.
+See the roadmap below.
+
+## Requirements
+
+- Minecraft 26.2 (Java Edition), Fabric Loader 0.19.5+, Fabric API
+- Java 25
+
+## Running
+
+Drop the jar from `build/libs/` into your `mods/` folder on a dedicated server or a Fabric
+client (the integrated singleplayer server works too). When a world is up, the MCP endpoint
+listens at `http://127.0.0.1:8642/mcp` (Streamable HTTP, JSON responses).
+
+Point Claude Code at it from the project directory (already configured via `.mcp.json`), or:
+
+```
+claude mcp add --transport http voxelmcp http://127.0.0.1:8642/mcp
+```
+
+Settings live in `config/voxelmcp.json` (`bind`, `port`, optional bearer `token`).
+
+## Development
+
+```
+./gradlew build          # jar in build/libs/
+./gradlew runServer      # headless dev server in run/ (EULA and flat world pre-configured)
+scripts/smoke.sh         # drive the endpoint with curl
+```
+
+## Roadmap (MVP)
+
+1. ~~Mod on 26.2, MCP over Streamable HTTP, Claude Code connected~~
+2. Origin with facing; all tools take local coordinates
+3. Fill and replace with WorldEdit pattern and mask syntax
+4. Sphere, cylinder, pyramid, and `generate` with expressions
+5. Copy, paste, rotate, flip, stack
+6. Undo and redo
+7. Region read-back and palette validation
+
+Later: client-side screenshots for vision feedback; an optional Mineflayer bridge for
+player-perspective tasks; a versioned benchmark set to compare models over time.
+
+## License
+
+GPL-3.0-or-later. Parts adapted from [WorldEdit](https://github.com/EngineHub/WorldEdit); see
+`THIRD_PARTY.md`.

@@ -1,0 +1,28 @@
+{
+    "schemaVersion": 1,
+    "id": "voxelmcp",
+    "version": "${version}",
+    "name": "VoxelMCP",
+    "description": "A Model Context Protocol server for building in Minecraft. Gives AI agents direct, bulk, undoable world access with WorldEdit-style patterns, masks, and transforms.",
+    "authors": [
+        "OctaNebula"
+    ],
+    "contact": {
+        "homepage": "https://octanebula.dev",
+        "sources": "https://github.com/OctaNebula/VoxelMCP"
+    },
+    "license": "GPL-3.0-or-later",
+    "icon": "assets/voxelmcp/icon.png",
+    "environment": "*",
+    "entrypoints": {
+        "main": [
+            "dev.octanebula.voxelmcp.VoxelMcp"
+        ]
+    },
+    "depends": {
+        "fabricloader": ">=0.19.5",
+        "minecraft": "~26.2",
+        "java": ">=25",
+        "fabric-api": "*"
+    }
+}
