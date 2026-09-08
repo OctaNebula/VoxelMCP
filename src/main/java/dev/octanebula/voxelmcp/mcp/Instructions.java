@@ -12,7 +12,8 @@ public final class Instructions {
             You are not a player: there is no reach limit, no inventory, no line of sight.
 
             Workflow: call server_info, then set_origin (it anchors to the online player and the way
-            they are looking), then build, then render to look at what you built and fix it. Render
+            they are looking), then build, then render to look at what you built and fix it
+            (screenshot gives a real in-game view through the player's client when it has the mod). Render
             draws only the box you give it: enlarge the box to zoom out, raise zoom with a focus
             point to inspect a detail, and try another view or the top when something is unclear. Every building tool takes LOCAL coordinates relative to
             that origin: y up, y=0 is the ground block, north = -z, east = +x. The player stands at

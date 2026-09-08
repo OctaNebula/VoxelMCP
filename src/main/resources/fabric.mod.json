@@ -17,6 +17,9 @@
     "entrypoints": {
         "main": [
             "dev.octanebula.voxelmcp.VoxelMcp"
+        ],
+        "client": [
+            "dev.octanebula.voxelmcp.client.VoxelMcpClient"
         ]
     },
     "depends": {

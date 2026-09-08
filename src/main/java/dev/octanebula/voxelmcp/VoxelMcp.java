@@ -4,6 +4,8 @@ import dev.octanebula.voxelmcp.mcp.McpHttpServer;
 import dev.octanebula.voxelmcp.mcp.McpServer;
 import dev.octanebula.voxelmcp.mcp.ToolContext;
 import dev.octanebula.voxelmcp.mcp.ToolRegistry;
+import dev.octanebula.voxelmcp.net.ScreenshotPayloads;
+import dev.octanebula.voxelmcp.net.ScreenshotService;
 import dev.octanebula.voxelmcp.tools.BlockEntityTool;
 import dev.octanebula.voxelmcp.tools.CopyTool;
 import dev.octanebula.voxelmcp.tools.CylinderTool;
@@ -22,6 +24,7 @@ import dev.octanebula.voxelmcp.tools.ReplaceTool;
 import dev.octanebula.voxelmcp.tools.RunCommandTool;
 import dev.octanebula.voxelmcp.tools.RunScriptTool;
 import dev.octanebula.voxelmcp.tools.SchematicTool;
+import dev.octanebula.voxelmcp.tools.ScreenshotTool;
 import dev.octanebula.voxelmcp.tools.SetBlocksTool;
 import dev.octanebula.voxelmcp.tools.SetContainerTool;
 import dev.octanebula.voxelmcp.tools.SetPropertiesTool;
@@ -69,6 +72,8 @@ public final class VoxelMcp implements ModInitializer {
     @Override
     public void onInitialize() {
         config = VoxelMcpConfig.load();
+        ScreenshotPayloads.register();
+        ScreenshotService.register();
         ServerLifecycleEvents.SERVER_STARTED.register(VoxelMcp::onServerStarted);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> stop());
         LOGGER.info("VoxelMCP {} loaded; MCP endpoint will listen on http://{}:{}/mcp",
@@ -104,6 +109,7 @@ public final class VoxelMcp implements ModInitializer {
                 .register(new SetSignTool())
                 .register(new SetContainerTool())
                 .register(new RenderTool())
+                .register(new ScreenshotTool())
                 .register(new UndoTool(true))
                 .register(new UndoTool(false))
                 .register(new HistoryTool())

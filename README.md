@@ -18,6 +18,7 @@ See the roadmap below.
 
 - Minecraft 26.2 (Java Edition), Fabric Loader 0.19.5+, Fabric API
 - Java 25
+- Optional, for the `screenshot` tool: the same mod installed on the client
 
 ## Running
 
@@ -70,8 +71,17 @@ Reordered after the first live tests (renderer and scale before paste):
   config so automated tests never touch a play world~~
 - ~~Copy, paste, rotate, flip, stack (roadmap step 5) and schematic import/export~~
 
-Later: client-side screenshots for vision feedback; an optional Mineflayer bridge for
-player-perspective tasks; a versioned benchmark set to compare models over time.
+Later: an optional Mineflayer bridge for player-perspective tasks; a versioned benchmark set
+to compare models over time.
+
+## Seeing the build
+
+`render` is a server-side software raycaster: any box, any side, real textures and block
+shapes, in well under a second, no client needed. `screenshot` is the real thing: the tool
+moves a player into spectator at the camera position, that player's client captures its view,
+and the player is put back. It needs the mod installed on the client (Fabric + Fabric API +
+this jar); singleplayer has it by default, a vanilla client joining a dedicated server does
+not, and the tool says so. Spectator's crosshair stays in the shot.
 
 ## Block states and block entities
 

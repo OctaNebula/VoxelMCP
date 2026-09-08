@@ -106,6 +106,11 @@ public final class SetOriginTool implements Tool {
     }
 
     static ServerPlayer findPlayer(MinecraftServer server, String name) throws ToolException {
+        return findPlayer(server, name, "anchor to; pass x, y, z (world coordinates) and facing instead");
+    }
+
+    /** @param purpose completes "nobody is online to ..." */
+    static ServerPlayer findPlayer(MinecraftServer server, String name, String purpose) throws ToolException {
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
         if (name != null) {
             for (ServerPlayer p : players) {
@@ -115,7 +120,7 @@ public final class SetOriginTool implements Tool {
                     + (players.isEmpty() ? "(nobody)" : String.join(", ", players.stream().map(p -> p.getName().getString()).toList())));
         }
         if (players.isEmpty()) {
-            throw new ToolException("nobody is online to anchor to; pass x, y, z (world coordinates) and facing instead");
+            throw new ToolException("nobody is online to " + purpose);
         }
         if (players.size() > 1) {
             throw new ToolException("several players are online; pass player: "
