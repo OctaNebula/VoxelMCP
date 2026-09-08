@@ -11,8 +11,10 @@ transforms, all designed so the model describes intent and the mod computes voxe
 
 ## Status
 
-Early. The MCP transport, tool framework, and a few proof-of-life tools work end to end.
-See the roadmap below.
+MVP complete: 30 tools covering origin and local coordinates, bulk fills with WorldEdit
+pattern and mask syntax, shapes and expression-driven generation, batch and scripted
+placement, undo, clipboard and schematics, block states and block entities, and two ways to
+see the result. Everything below the roadmap is verified by the assertion suites in `scripts/`.
 
 ## Requirements
 
