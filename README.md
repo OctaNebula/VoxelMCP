@@ -55,7 +55,7 @@ scripts/smoke.sh         # drive the endpoint with curl
 
 Reordered after the first live tests (renderer and scale before paste):
 
-- Render tool: server-side voxel raycaster returning a PNG so the model can see its build
+- ~~Render tool: server-side voxel raycaster returning a PNG so the model can see its build~~
 - Batch placement and an in-mod script tool for procedural builds at scale
 - History tied to the MCP session and persisted with the world; a separate test-server run
   config so automated tests never touch a play world

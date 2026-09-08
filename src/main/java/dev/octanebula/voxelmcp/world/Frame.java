@@ -63,6 +63,16 @@ public record Frame(String dimension, BlockPos origin, Direction facing) {
         return facing == Direction.SOUTH ? world : world.rotate(inverse());
     }
 
+    /** Rotates a free vector from local to world space (no translation). */
+    public double[] toWorldVector(double x, double y, double z) {
+        return switch (rotation()) {
+            case NONE -> new double[]{x, y, z};
+            case CLOCKWISE_90 -> new double[]{-z, y, x};
+            case CLOCKWISE_180 -> new double[]{-x, y, -z};
+            case COUNTERCLOCKWISE_90 -> new double[]{z, y, -x};
+        };
+    }
+
     /** The world direction a local direction points at. */
     public Direction toWorld(Direction local) {
         return rotation().rotate(local);

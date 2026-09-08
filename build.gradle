@@ -50,3 +50,150 @@ jar {
         rename { "${it}_${project.archives_base_name}" }
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Block colour table for the renderer: average texture colours per block, derived from the
+// Minecraft jar on the compile classpath at build time. No runtime asset dependency.
+// ---------------------------------------------------------------------------------------------
+def blockColorsDir = layout.buildDirectory.dir("generated/resources/blockcolors")
+
+tasks.register('bakeBlockColors') {
+    description = 'Derives assets/voxelmcp/block_faces.json (face textures, tints, average colours) from Minecraft block models'
+    inputs.property("minecraft", project.minecraft_version)
+    outputs.dir(blockColorsDir)
+    doLast {
+        def jar = configurations.compileClasspath.files.find { it.name.contains('minecraft-merged') } ?:
+                  configurations.compileClasspath.files.find { it.name.contains('minecraft-common') }
+        if (jar == null) throw new GradleException("Minecraft jar not found on compileClasspath")
+        def zip = new java.util.zip.ZipFile(jar)
+        def slurper = new groovy.json.JsonSlurper()
+        def readJson = { String path ->
+            def e = zip.getEntry(path)
+            e == null ? null : slurper.parse(zip.getInputStream(e))
+        }
+        def modelCache = [:]
+        // Resolve a model with its parent chain: merged textures, nearest elements.
+        def resolveModel
+        resolveModel = { String name ->
+            String key = name.replace('minecraft:', '')
+            if (modelCache.containsKey(key)) return modelCache[key]
+            def m = readJson("assets/minecraft/models/${key}.json")
+            def out = [textures: [:], elements: null]
+            if (m != null) {
+                if (m.parent) {
+                    def p = resolveModel(m.parent.toString())
+                    out.textures.putAll(p.textures)
+                    out.elements = p.elements
+                }
+                if (m.textures) out.textures.putAll(m.textures)
+                if (m.elements) out.elements = m.elements
+            }
+            modelCache[key] = out
+            return out
+        }
+        // Texture entries are strings, or (26.x) objects like {sprite: "...", force_translucent: true}
+        def spriteOf = { v -> v instanceof Map ? v.sprite?.toString() : v?.toString() }
+        def resolveTexture = { Map textures, String ref ->
+            String t = ref
+            int guard = 0
+            while (t != null && t.startsWith('#') && guard++ < 16) t = spriteOf(textures[t.substring(1)])
+            return (t == null || t.startsWith('#')) ? null : t.replace('minecraft:', '')
+        }
+        def avgCache = [:]
+        def average = { String tex ->
+            if (avgCache.containsKey(tex)) return avgCache[tex]
+            def e = zip.getEntry("assets/minecraft/textures/${tex}.png")
+            def result = null
+            if (e != null) {
+                def img = javax.imageio.ImageIO.read(zip.getInputStream(e))
+                if (img != null) {
+                    int w = img.width, h = Math.min(img.height, img.width) // first frame of animated strips
+                    double r = 0, g = 0, b = 0, a = 0; long n = 0
+                    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+                        int p = img.getRGB(x, y)
+                        int alpha = (p >>> 24) & 255
+                        if (alpha == 0) { n++; continue }
+                        r += ((p >> 16) & 255) * alpha; g += ((p >> 8) & 255) * alpha; b += (p & 255) * alpha; a += alpha; n++
+                    }
+                    if (a > 0) result = [(int) Math.round(r / a), (int) Math.round(g / a), (int) Math.round(b / a), Math.round(100.0 * a / (255.0 * n)) as int]
+                }
+            }
+            avgCache[tex] = result
+            return result
+        }
+        def tintFor = { String id ->
+            if (id.contains('redstone_wire')) return [0xB0, 0x00, 0x00]
+            if (id == 'birch_leaves') return [0x80, 0xA7, 0x55]
+            if (id == 'spruce_leaves') return [0x61, 0x99, 0x61]
+            if (id.contains('leaves') || id == 'vine') return [0x77, 0xAB, 0x2F]
+            return [0x91, 0xBD, 0x59] // grass tint (plains)
+        }
+        def tint = { List rgb, List t -> [(int) (rgb[0] * t[0] / 255), (int) (rgb[1] * t[1] / 255), (int) (rgb[2] * t[2] / 255), rgb[3]] }
+        def table = new TreeMap()
+        int done = 0, missing = 0
+        def missingIds = []
+        // per face: [textureName, tintRGB or null]; plus averaged colours [up, side] as a fallback
+        def faceInfo = { Map model, List dirs, String id ->
+            String tex = null; boolean tinted = false
+            if (model.elements) {
+                for (el in model.elements) {
+                    def faces = el.faces ?: [:]
+                    for (dir in dirs) {
+                        if (tex == null && faces[dir]?.texture) { tex = resolveTexture(model.textures, faces[dir].texture.toString()); tinted = faces[dir].tintindex != null }
+                    }
+                    if (tex != null) break
+                }
+            }
+            if (tex == null) {
+                def t = model.textures
+                String pick = dirs.contains('up') ? (t.top ? '#top' : (t.end ? '#end' : (t.all ? '#all' : (t.texture ? '#texture' : '#particle'))))
+                             : (t.side ? '#side' : (t.all ? '#all' : (t.texture ? '#texture' : '#particle')))
+                tex = resolveTexture(t, pick)
+            }
+            return tex == null ? null : [tex, tinted ? tintFor(id) : null]
+        }
+        zip.entries().each { entry ->
+            def m = (entry.name =~ /^assets\/minecraft\/blockstates\/([a-z0-9_]+)\.json$/)
+            if (!m) return
+            String id = m[0][1]
+            if (id == 'water') { table[id] = [top: ['block/water_still', [63, 118, 228]], side: ['block/water_still', [63, 118, 228]], bottom: ['block/water_still', [63, 118, 228]], avg: [[63, 118, 228, 65], [63, 118, 228, 65]]]; done++; return }
+            if (id == 'lava') { table[id] = [top: ['block/lava_still', null], side: ['block/lava_still', null], bottom: ['block/lava_still', null], avg: [[212, 90, 18, 100], [212, 90, 18, 100]]]; done++; return }
+            def bs = readJson(entry.name)
+            String modelName = null
+            if (bs?.variants) {
+                def first = bs.variants.values().iterator().next()
+                modelName = (first instanceof List ? first[0] : first)?.model
+            } else if (bs?.multipart) {
+                def apply = bs.multipart[0]?.apply
+                modelName = (apply instanceof List ? apply[0] : apply)?.model
+            }
+            if (modelName == null) { missing++; missingIds << id; return }
+            def model = resolveModel(modelName.toString())
+            def top = faceInfo(model, ['up'], id)
+            def side = faceInfo(model, ['north', 'south', 'east', 'west'], id)
+            def bottom = faceInfo(model, ['down'], id)
+            if (top == null && side == null) { missing++; missingIds << id; return }
+            if (top == null) top = side
+            if (side == null) side = top
+            if (bottom == null) bottom = top
+            def up = average(top[0]); def sd = average(side[0])
+            if (up == null) up = sd
+            if (sd == null) sd = up
+            if (up == null) { missing++; missingIds << id; return }
+            if (top[1]) up = tint(up, top[1])
+            if (side[1]) sd = tint(sd, side[1])
+            table[id] = [top: top, side: side, bottom: bottom, avg: [up, sd]]
+            done++
+        }
+        zip.close()
+        def outFile = blockColorsDir.get().file("assets/voxelmcp/block_faces.json").asFile
+        outFile.parentFile.mkdirs()
+        outFile.text = groovy.json.JsonOutput.toJson(table)
+        println "bakeBlockColors: ${done} blocks, ${missing} without a texture (${missingIds.join(', ')}), from ${jar.name}"
+    }
+}
+
+sourceSets.main.resources.srcDir(blockColorsDir)
+processResources.dependsOn(tasks.bakeBlockColors)
+
+tasks.named("sourcesJar") { dependsOn(tasks.bakeBlockColors) }

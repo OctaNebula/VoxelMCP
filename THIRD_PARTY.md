@@ -19,3 +19,14 @@ VoxelMCP can coexist with the upstream mod in the same Fabric classloader.
 | `world/shape/Shapes.java` (`generate`) | `worldedit-core/.../regions/shape/ArbitraryShape.java`, `internal/util/TransformUtil.java` | Hollow rule (six neighbours, evaluated past the box edge) and the unit / center / raw coordinate modes of `//generate`. |
 | `world/expr/Expression.java` | `worldedit-core/src/main/antlr/.../Expression.g4`, `internal/expression/Functions.java` | **Syntax and function set only.** Independent tree-walking evaluator; no ANTLR, no jlibnoise. Loops and `if` statements are not implemented. Noise functions keep WorldEdit's signatures but use Minecraft's `ImprovedNoise`. |
 | `world/pattern/Pattern.java`, `world/mask/Mask.java` | `worldedit-core/.../extension/factory/parser/**` | **Syntax only.** WorldEdit's parsers are bound to its Extent and BaseBlock types; reimplemented against vanilla block states. |
+
+## Minecraft assets (Mojang)
+
+Not vendored. The render tool needs block textures, which are Mojang's and may not be
+redistributed. At build time `bakeBlockColors` reads the Minecraft jar on the compile classpath
+and writes only derived metadata into the mod (`assets/voxelmcp/block_faces.json`: which texture
+each block face uses, tint flags, and average colours). At run time textures are read from the
+game's own assets: the classpath in singleplayer and in development, or a client jar that the
+server downloads from Mojang once into `config/voxelmcp/assets/` (disable with
+`downloadClientAssets` in `config/voxelmcp.json`). Without textures the renderer falls back to
+the averaged colours.

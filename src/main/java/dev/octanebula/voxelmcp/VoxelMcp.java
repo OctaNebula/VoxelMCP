@@ -13,6 +13,7 @@ import dev.octanebula.voxelmcp.tools.GetOriginTool;
 import dev.octanebula.voxelmcp.tools.HistoryTool;
 import dev.octanebula.voxelmcp.tools.LineTool;
 import dev.octanebula.voxelmcp.tools.PyramidTool;
+import dev.octanebula.voxelmcp.tools.RenderTool;
 import dev.octanebula.voxelmcp.tools.ReplaceTool;
 import dev.octanebula.voxelmcp.tools.RunCommandTool;
 import dev.octanebula.voxelmcp.tools.ServerInfoTool;
@@ -42,6 +43,10 @@ public final class VoxelMcp implements ModInitializer {
     private static VoxelMcpConfig config;
     private static McpHttpServer httpServer;
     private static Editor editor;
+
+    public static VoxelMcpConfig config() {
+        return config;
+    }
 
     public static String version() {
         return FabricLoader.getInstance().getModContainer(MOD_ID)
@@ -75,6 +80,7 @@ public final class VoxelMcp implements ModInitializer {
                 .register(new PyramidTool())
                 .register(new LineTool())
                 .register(new GenerateTool())
+                .register(new RenderTool())
                 .register(new UndoTool(true))
                 .register(new UndoTool(false))
                 .register(new HistoryTool())

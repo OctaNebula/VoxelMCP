@@ -26,6 +26,13 @@ public final class VoxelMcpConfig {
     public int tickBudgetMs = 25;
     /** Seconds a tool call waits for a large edit before reporting a timeout (the edit itself continues). */
     public int operationTimeoutSeconds = 600;
+    /**
+     * Let the render tool fetch the matching Minecraft client jar from Mojang (once, into
+     * config/voxelmcp/assets/) when block textures are not on the classpath, i.e. on a dedicated server.
+     */
+    public boolean downloadClientAssets = true;
+    /** Largest box the render tool will snapshot. */
+    public long maxRenderBlocks = 4_000_000;
     /** Undo history caps. */
     public int historyMaxOperations = 100;
     public long historyMaxBlocks = 10_000_000;

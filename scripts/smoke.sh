@@ -103,3 +103,6 @@ python3 "$(dirname "$0")/smoke_undo.py" "$BASE"
 
 section "auto orientation assertions"
 python3 "$(dirname "$0")/smoke_orient.py" "$BASE"
+
+section "render assertions"
+python3 "$(dirname "$0")/smoke_render.py" "$BASE"
