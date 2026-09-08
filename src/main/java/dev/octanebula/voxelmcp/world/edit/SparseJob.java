@@ -1,7 +1,10 @@
 package dev.octanebula.voxelmcp.world.edit;
 
 import dev.octanebula.voxelmcp.world.Frame;
+import dev.octanebula.voxelmcp.world.LocalWorld;
+import dev.octanebula.voxelmcp.world.mask.Mask;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,22 +23,34 @@ public final class SparseJob implements EditJob {
     private final long[] positions;     // local, packed with BlockPos.asLong
     private final BlockState[] states;  // local orientation
     private final EditOptions options;
+    private final Mask mask;
+    private final LocalWorld reader;
     private final CompletableFuture<EditStats> future = new CompletableFuture<>();
     private final ChangeSet changes;
     private final int flags;
     private int cursor, notifyCursor;
-    private long unchanged, outOfBounds, startNanos;
+    private long unchanged, masked, outOfBounds, startNanos;
     private boolean placing = true;
 
     public SparseJob(String description, ServerLevel level, Frame frame, long[] positions, BlockState[] states, EditOptions options) {
+        this(description, level, frame, positions, states, options, null);
+    }
+
+    /** @param mask when given, only positions whose current (local) block matches are written */
+    public SparseJob(String description, ServerLevel level, Frame frame, long[] positions, BlockState[] states, EditOptions options, Mask mask) {
         this.description = description;
         this.level = level;
         this.frame = frame;
         this.positions = positions;
         this.states = states;
         this.options = options;
+        this.mask = mask;
         this.flags = options.placeFlags();
         this.changes = new ChangeSet(description, frame.dimension());
+        this.reader = (x, y, z) -> {
+            BlockPos w = frame.toWorld(x, y, z);
+            return level.isInWorldBounds(w) ? frame.toLocal(level.getBlockState(w)) : Blocks.AIR.defaultBlockState();
+        };
     }
 
     private History history;
@@ -83,6 +98,10 @@ public final class SparseJob implements EditJob {
                 }
                 BlockState next = frame.toWorld(states[i]);
                 BlockState current = level.getBlockState(world);
+                if (mask != null && !mask.test(reader, BlockPos.getX(p), BlockPos.getY(p), BlockPos.getZ(p), frame.toLocal(current))) {
+                    masked++;
+                    continue;
+                }
                 if (next == current) {
                     unchanged++;
                     continue;
@@ -108,7 +127,7 @@ public final class SparseJob implements EditJob {
     public void finish(History history) {
         history.push(changes);
         long millis = (System.nanoTime() - startNanos) / 1_000_000;
-        future.complete(new EditStats(description, positions.length, changes.size(), unchanged, 0, outOfBounds, millis));
+        future.complete(new EditStats(description, positions.length, changes.size(), unchanged, masked, outOfBounds, millis));
     }
 
     @Override

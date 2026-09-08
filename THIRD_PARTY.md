@@ -36,3 +36,9 @@ the averaged colours.
 - Upstream: https://github.com/mozilla/rhino, version 1.8.0
 - License: Mozilla Public License 2.0
 - Bundled unmodified as a nested jar (`META-INF/jars/rhino-1.8.0.jar`) for the `run_script` tool.
+
+## Sponge Schematic format
+
+- Specification: https://github.com/SpongePowered/Schematic-Specification (MIT)
+- Implemented independently in `world/clipboard/SpongeSchematic.java` against Minecraft's NBT
+  classes; no code was taken from any reader or writer. Writes version 3, reads 2 and 3.

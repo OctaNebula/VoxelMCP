@@ -56,7 +56,7 @@ regression run on the world you build in is not a good time.
 2. ~~Origin with facing; all tools take local coordinates~~
 3. ~~Fill and replace with WorldEdit pattern and mask syntax~~
 4. ~~Sphere, cylinder, pyramid, line, and `generate` with expressions~~
-5. Copy, paste, rotate, flip, stack
+5. ~~Copy, paste, rotate, flip, stack~~
 6. ~~Undo and redo~~
 7. Region read-back and palette validation
 8. Block-state editing (change properties in place) and block entities: chests, signs,
@@ -68,10 +68,19 @@ Reordered after the first live tests (renderer and scale before paste):
 - ~~Batch placement and an in-mod script tool for procedural builds at scale~~
 - ~~History tied to the MCP session and persisted with the world; a separate test-server run
   config so automated tests never touch a play world~~
-- Copy, paste, rotate, flip, stack (roadmap step 5) and schematic import/export
+- ~~Copy, paste, rotate, flip, stack (roadmap step 5) and schematic import/export~~
 
 Later: client-side screenshots for vision feedback; an optional Mineflayer bridge for
 player-perspective tasks; a versioned benchmark set to compare models over time.
+
+## Clipboard and schematics
+
+`copy` (optionally `cut`) reads a box into a per-client clipboard with an anchor; `paste` places
+it with quarter-turn rotation and x/z/y flips, skipping air unless asked and honouring a mask;
+`stack` repeats a box along a direction; `move` shifts a box. `schematic` saves the clipboard
+as a Sponge `.schem` (version 3) and loads versions 2 and 3, the format WorldEdit and most
+tools exchange, from `config/voxelmcp/schematics/`. Block entities (chest contents, sign text)
+are not carried yet; that is roadmap step 8.
 
 ## Scripting
 

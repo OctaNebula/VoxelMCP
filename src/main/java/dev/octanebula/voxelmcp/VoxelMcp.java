@@ -4,6 +4,7 @@ import dev.octanebula.voxelmcp.mcp.McpHttpServer;
 import dev.octanebula.voxelmcp.mcp.McpServer;
 import dev.octanebula.voxelmcp.mcp.ToolContext;
 import dev.octanebula.voxelmcp.mcp.ToolRegistry;
+import dev.octanebula.voxelmcp.tools.CopyTool;
 import dev.octanebula.voxelmcp.tools.CylinderTool;
 import dev.octanebula.voxelmcp.tools.EditSettingsTool;
 import dev.octanebula.voxelmcp.tools.FillTool;
@@ -12,18 +13,23 @@ import dev.octanebula.voxelmcp.tools.GetBlockTool;
 import dev.octanebula.voxelmcp.tools.GetOriginTool;
 import dev.octanebula.voxelmcp.tools.HistoryTool;
 import dev.octanebula.voxelmcp.tools.LineTool;
+import dev.octanebula.voxelmcp.tools.MoveTool;
+import dev.octanebula.voxelmcp.tools.PasteTool;
 import dev.octanebula.voxelmcp.tools.PyramidTool;
 import dev.octanebula.voxelmcp.tools.RenderTool;
 import dev.octanebula.voxelmcp.tools.ReplaceTool;
 import dev.octanebula.voxelmcp.tools.RunCommandTool;
 import dev.octanebula.voxelmcp.tools.RunScriptTool;
+import dev.octanebula.voxelmcp.tools.SchematicTool;
 import dev.octanebula.voxelmcp.tools.SetBlocksTool;
 import dev.octanebula.voxelmcp.tools.ServerInfoTool;
 import dev.octanebula.voxelmcp.tools.SetBlockTool;
 import dev.octanebula.voxelmcp.tools.SetOriginTool;
 import dev.octanebula.voxelmcp.tools.SphereTool;
+import dev.octanebula.voxelmcp.tools.StackTool;
 import dev.octanebula.voxelmcp.tools.UndoTool;
 import dev.octanebula.voxelmcp.world.OriginStore;
+import dev.octanebula.voxelmcp.world.clipboard.ClipboardStore;
 import dev.octanebula.voxelmcp.world.edit.Editor;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -68,7 +74,7 @@ public final class VoxelMcp implements ModInitializer {
     private static void onServerStarted(MinecraftServer server) {
         stop();
         editor = new Editor(server, config);
-        ToolContext ctx = new ToolContext(server, new OriginStore(server), editor);
+        ToolContext ctx = new ToolContext(server, new OriginStore(server), editor, new ClipboardStore());
         ToolRegistry tools = new ToolRegistry()
                 .register(new ServerInfoTool())
                 .register(new SetOriginTool())
@@ -84,6 +90,11 @@ public final class VoxelMcp implements ModInitializer {
                 .register(new PyramidTool())
                 .register(new LineTool())
                 .register(new GenerateTool())
+                .register(new CopyTool())
+                .register(new PasteTool())
+                .register(new StackTool())
+                .register(new MoveTool())
+                .register(new SchematicTool())
                 .register(new RenderTool())
                 .register(new UndoTool(true))
                 .register(new UndoTool(false))
