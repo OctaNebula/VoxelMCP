@@ -62,6 +62,12 @@ section "set_block stone at local (0,1,0), read back"
 call set_block '{"x":0,"y":1,"z":0,"block":"stone"}' | python3 -c 'import sys,json; r=json.load(sys.stdin)["result"]; print("isError=%s:"%r["isError"], r["content"][0]["text"])'
 call get_block '{"x":0,"y":1,"z":0}' | python3 -c 'import sys,json; r=json.load(sys.stdin)["result"]; print("isError=%s:"%r["isError"], r["content"][0]["text"])'
 
+section "run_command: time query time"
+call run_command '{"command":"time query time"}' | python3 -c 'import sys,json; r=json.load(sys.stdin)["result"]; print("isError=%s:"%r["isError"], r["content"][0]["text"])'
+
+section "run_command: bad command -> error"
+call run_command '{"command":"nonsense_cmd"}' | python3 -c 'import sys,json; r=json.load(sys.stdin)["result"]; print("isError=%s:"%r["isError"], r["content"][0]["text"][:80])'
+
 section "error: misspelled block -> expect did-you-mean"
 call set_block '{"x":0,"y":1,"z":0,"block":"oak_wood_planks"}' | python3 -c 'import sys,json; r=json.load(sys.stdin)["result"]; print("isError=%s:"%r["isError"], r["content"][0]["text"])'
 

@@ -6,6 +6,7 @@ import dev.octanebula.voxelmcp.mcp.ToolContext;
 import dev.octanebula.voxelmcp.mcp.ToolRegistry;
 import dev.octanebula.voxelmcp.tools.GetBlockTool;
 import dev.octanebula.voxelmcp.tools.GetOriginTool;
+import dev.octanebula.voxelmcp.tools.RunCommandTool;
 import dev.octanebula.voxelmcp.tools.ServerInfoTool;
 import dev.octanebula.voxelmcp.tools.SetBlockTool;
 import dev.octanebula.voxelmcp.tools.SetOriginTool;
@@ -53,7 +54,8 @@ public final class VoxelMcp implements ModInitializer {
                 .register(new SetOriginTool())
                 .register(new GetOriginTool())
                 .register(new GetBlockTool())
-                .register(new SetBlockTool());
+                .register(new SetBlockTool())
+                .register(new RunCommandTool());
         McpServer mcp = new McpServer("voxelmcp", version(), tools, ctx);
         try {
             httpServer = new McpHttpServer(config, mcp);

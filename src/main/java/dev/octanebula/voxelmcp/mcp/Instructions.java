@@ -19,5 +19,9 @@ public final class Instructions {
 
             Blocks are named as in commands, e.g. "stone", "oak_stairs[facing=north,half=top]";
             the "minecraft:" namespace is implied. Coordinates are integers naming block cells.
+            Property semantics follow vanilla: for stairs, facing is the direction the step rises
+            toward, so a viewer standing on that side sees the flat tall back; to show someone the
+            step, face the stairs away from them. Doors and most furniture face their front toward
+            the direction named.
             """;
 }

@@ -29,7 +29,7 @@ public final class SetOriginTool implements Tool {
     @Override
     public String description() {
         return "Set the origin and facing that all local coordinates are relative to. With no arguments it anchors to the "
-                + "online player: origin at the ground block under their feet, facing the way they look, so they stand at "
+                + "online player: origin at the ground block under their feet (even if they are flying), facing the way they look, so they stand at "
                 + "local (0, 1, 0) looking toward +z. Pass x, y, z (world) and facing to place it explicitly instead. "
                 + "The origin persists with the world.";
     }
@@ -64,16 +64,37 @@ public final class SetOriginTool implements Tool {
         Direction override = args.has("facing") ? parseFacing(args.string("facing")) : null;
         return ServerThread.call(ctx.server(), 10, () -> {
             ServerPlayer player = findPlayer(ctx.server(), playerName);
-            BlockPos ground = player.blockPosition().below();
+            ServerLevel level = player.level();
+            BlockPos feet = player.blockPosition();
+            BlockPos ground = groundBelow(level, feet);
+            int drop = feet.getY() - 1 - ground.getY();
             Direction facing = override != null ? override : Direction.fromYRot(player.getYRot());
-            return apply(ctx, new Frame(Worlds.id(player.level()), ground, facing));
+            String note = drop > 0
+                    ? "Note: " + player.getName().getString() + " was " + drop + " block(s) in the air, so the origin was dropped to the ground below them; they are at local (0, " + (drop + 1) + ", 0).\n"
+                    : "";
+            return apply(ctx, new Frame(Worlds.id(level), ground, facing), note);
         });
     }
 
+    /** The first block at or below {@code feet - 1} that a player could stand on; the block under the feet if there is none within reach. */
+    static BlockPos groundBelow(ServerLevel level, BlockPos feet) {
+        BlockPos.MutableBlockPos p = feet.below().mutable();
+        int floor = Math.max(level.getMinY(), feet.getY() - 1 - 256);
+        while (p.getY() >= floor) {
+            if (level.getBlockState(p).blocksMotion()) return p.immutable();
+            p.move(Direction.DOWN);
+        }
+        return feet.below();
+    }
+
     private static ToolResult apply(ToolContext ctx, Frame frame) {
+        return apply(ctx, frame, "");
+    }
+
+    private static ToolResult apply(ToolContext ctx, Frame frame, String note) {
         ctx.origins().set(frame);
         JsonObject o = frame.toJson();
-        return ToolResult.text("Origin set.\n" + frame.describe(), o);
+        return ToolResult.text("Origin set.\n" + note + frame.describe(), o);
     }
 
     static Direction parseFacing(String s) throws ToolException {
