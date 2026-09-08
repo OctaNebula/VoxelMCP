@@ -36,14 +36,21 @@ public final class VoxelMcpClient implements ClientModInitializer {
     private static final class Capture {
         final ScreenshotPayloads.Request request;
         final Integer previousFov;
+        final boolean previousPauseOnLostFocus;
         Entity camera;
         int ticksLeft;
 
-        Capture(ScreenshotPayloads.Request request, Integer previousFov) {
+        Capture(ScreenshotPayloads.Request request, Integer previousFov, boolean previousPauseOnLostFocus) {
             this.request = request;
             this.previousFov = previousFov;
+            this.previousPauseOnLostFocus = previousPauseOnLostFocus;
             this.ticksLeft = Math.max(1, request.delayTicks());
         }
+    }
+
+    /** True while a capture is pending or in progress; the HUD and the first-person hand are skipped meanwhile. */
+    public static boolean isCapturing() {
+        return capturing;
     }
 
     private Capture active;
@@ -87,7 +94,11 @@ public final class VoxelMcpClient implements ClientModInitializer {
             previousFov = mc.options.fov().get();
             mc.options.fov().set(request.fov());
         }
-        Capture c = new Capture(request, previousFov);
+        Capture c = new Capture(request, previousFov, mc.options.pauseOnLostFocus);
+        // an unfocused window opens the pause menu; keep it closed for the duration and hide the block outline
+        mc.options.pauseOnLostFocus = false;
+        closeScreen(mc);
+        mc.gameRenderer.setRenderBlockOutline(false);
         try {
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("marker"));
             Marker marker = new Marker(type, mc.level);
@@ -107,6 +118,7 @@ public final class VoxelMcpClient implements ClientModInitializer {
     }
 
     private void capture(Minecraft mc, Capture c) {
+        closeScreen(mc);
         try {
             Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
                 try {
@@ -124,8 +136,17 @@ public final class VoxelMcpClient implements ClientModInitializer {
         }
     }
 
+    private static void closeScreen(Minecraft mc) {
+        try {
+            mc.setScreenAndShow(null);
+        } catch (Exception ignored) {
+        }
+    }
+
     private static void restore(Minecraft mc, Capture c) {
         capturing = false;
+        mc.options.pauseOnLostFocus = c.previousPauseOnLostFocus;
+        mc.gameRenderer.setRenderBlockOutline(true);
         if (mc.player != null && mc.getCameraEntity() != mc.player) mc.setCameraEntity(mc.player);
         if (c.camera != null && mc.level != null) {
             mc.level.removeEntity(c.camera.getId(), Entity.RemovalReason.DISCARDED);
