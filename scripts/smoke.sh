@@ -115,3 +115,6 @@ python3 "$(dirname "$0")/smoke_sessions.py" "$BASE" "${WORLD_DIR:-run-test/world
 
 section "copy / paste / stack / move / schematic assertions"
 python3 "$(dirname "$0")/smoke_clipboard.py" "$BASE"
+
+section "properties / block entity / sign / container assertions"
+python3 "$(dirname "$0")/smoke_entities.py" "$BASE"

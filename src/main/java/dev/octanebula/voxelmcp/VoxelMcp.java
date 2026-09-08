@@ -4,6 +4,7 @@ import dev.octanebula.voxelmcp.mcp.McpHttpServer;
 import dev.octanebula.voxelmcp.mcp.McpServer;
 import dev.octanebula.voxelmcp.mcp.ToolContext;
 import dev.octanebula.voxelmcp.mcp.ToolRegistry;
+import dev.octanebula.voxelmcp.tools.BlockEntityTool;
 import dev.octanebula.voxelmcp.tools.CopyTool;
 import dev.octanebula.voxelmcp.tools.CylinderTool;
 import dev.octanebula.voxelmcp.tools.EditSettingsTool;
@@ -22,6 +23,9 @@ import dev.octanebula.voxelmcp.tools.RunCommandTool;
 import dev.octanebula.voxelmcp.tools.RunScriptTool;
 import dev.octanebula.voxelmcp.tools.SchematicTool;
 import dev.octanebula.voxelmcp.tools.SetBlocksTool;
+import dev.octanebula.voxelmcp.tools.SetContainerTool;
+import dev.octanebula.voxelmcp.tools.SetPropertiesTool;
+import dev.octanebula.voxelmcp.tools.SetSignTool;
 import dev.octanebula.voxelmcp.tools.ServerInfoTool;
 import dev.octanebula.voxelmcp.tools.SetBlockTool;
 import dev.octanebula.voxelmcp.tools.SetOriginTool;
@@ -95,6 +99,10 @@ public final class VoxelMcp implements ModInitializer {
                 .register(new StackTool())
                 .register(new MoveTool())
                 .register(new SchematicTool())
+                .register(new SetPropertiesTool())
+                .register(new BlockEntityTool())
+                .register(new SetSignTool())
+                .register(new SetContainerTool())
                 .register(new RenderTool())
                 .register(new UndoTool(true))
                 .register(new UndoTool(false))

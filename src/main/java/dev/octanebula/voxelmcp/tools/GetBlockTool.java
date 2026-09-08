@@ -44,9 +44,11 @@ public final class GetBlockTool implements Tool {
             ServerLevel level = Worlds.level(ctx.server(), frame.dimension());
             Worlds.checkInBounds(level, pos, frame);
             String block = BlockParser.toString(frame.toLocal(level.getBlockState(pos)));
+            boolean hasData = level.getBlockEntity(pos) != null;
             JsonObject o = new JsonObject();
             o.addProperty("block", block);
-            return ToolResult.text(block, o);
+            o.addProperty("hasData", hasData);
+            return ToolResult.text(block + (hasData ? " (has block entity data; block_entity get reads it)" : ""), o);
         });
     }
 }

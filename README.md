@@ -59,8 +59,8 @@ regression run on the world you build in is not a good time.
 5. ~~Copy, paste, rotate, flip, stack~~
 6. ~~Undo and redo~~
 7. Region read-back and palette validation
-8. Block-state editing (change properties in place) and block entities: chests, signs,
-   banners, and the rest, with clean tool surfaces
+8. ~~Block-state editing (change properties in place) and block entities: chests, signs,
+   banners, and the rest, with clean tool surfaces~~
 
 Reordered after the first live tests (renderer and scale before paste):
 
@@ -72,6 +72,15 @@ Reordered after the first live tests (renderer and scale before paste):
 
 Later: client-side screenshots for vision feedback; an optional Mineflayer bridge for
 player-perspective tasks; a versioned benchmark set to compare models over time.
+
+## Block states and block entities
+
+`set_properties` changes properties in place on one block or across a box (with an optional
+mask), so a model can open doors, turn stairs, light furnaces or waterlog without restating the
+block. `block_entity` reads or merges the SNBT data behind a block (the `/data` format);
+`set_sign` and `set_container` cover the two common cases without any NBT; `set_block` takes an
+optional `data` compound to place and fill in one call. Undo restores blocks but not their
+contents.
 
 ## Clipboard and schematics
 

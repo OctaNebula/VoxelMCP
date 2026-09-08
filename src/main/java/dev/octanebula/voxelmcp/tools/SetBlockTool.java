@@ -19,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
+import static dev.octanebula.voxelmcp.mcp.Schema.opt;
 import static dev.octanebula.voxelmcp.mcp.Schema.req;
 
 public final class SetBlockTool implements Tool {
@@ -39,6 +40,7 @@ public final class SetBlockTool implements Tool {
                 req("y", Schema.integer("local Y")),
                 req("z", Schema.integer("local Z")),
                 req("block", Schema.string("block in command syntax, e.g. \"stone\" or \"oak_stairs[facing=north]\"")),
+                opt("data", Schema.string("optional SNBT block entity data to merge after placing, e.g. chest contents or sign text")),
                 EditSupport.updatesProp(),
                 EditSupport.physicsProp()
         );
@@ -66,6 +68,13 @@ public final class SetBlockTool implements Tool {
         JsonObject o = new JsonObject();
         o.addProperty("before", before);
         o.addProperty("after", after);
-        return ToolResult.text("placed " + after + " at (" + lx + ", " + ly + ", " + lz + ") (was " + before + ")", o);
+        String dataNote = "";
+        if (args.has("data")) {
+            var patch = dev.octanebula.voxelmcp.world.BlockEntities.parse(args.string("data"));
+            var result = ServerThread.call(ctx.server(), 10, () -> dev.octanebula.voxelmcp.world.BlockEntities.merge(level, world, patch));
+            o.addProperty("data", result.toString());
+            dataNote = " with data " + result;
+        }
+        return ToolResult.text("placed " + after + " at (" + lx + ", " + ly + ", " + lz + ") (was " + before + ")" + dataNote, o);
     }
 }
