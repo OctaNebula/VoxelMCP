@@ -66,7 +66,8 @@ public final class Snapshot {
                         states.add(state);
                         double[] boxes;
                         boolean isFull;
-                        if (state.isSolidRender() || state.canOcclude()) {
+                        // isSolidRender means an opaque full cube; canOcclude is also true for stairs and slabs, so it must not be used here
+                        if (state.isSolidRender()) {
                             boxes = FULL;
                             isFull = true;
                         } else if (!state.getFluidState().isEmpty() && state.getShape(level, pos).isEmpty()) {
