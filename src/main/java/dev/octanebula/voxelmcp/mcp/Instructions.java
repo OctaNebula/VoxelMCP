@@ -41,7 +41,9 @@ public final class Instructions {
             literally unless you ask for auto orientation: "stone_brick_stairs[facing=inward,half=auto]"
             in a sphere makes a real stair dome (each stair faces the centre, top half below the
             equator); facing=inward on a fill in walls mode makes an eave; "oak_log[axis=auto]" on a
-            line follows the line. facing=outward is the opposite.
+            line follows the line. facing=outward is the opposite. Small radii look stepped; use
+            radius 6 or more for a smooth dome. At exact 45° cells a stair can only face one axis;
+            for a truly round rim place shape=outer_left/outer_right there with updates 'none'.
             Property semantics follow vanilla: for stairs, facing is the direction the step rises
             toward, so a viewer standing on that side sees the flat tall back; to show someone the
             step, face the stairs away from them. Doors and most furniture face their front toward

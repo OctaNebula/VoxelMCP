@@ -201,7 +201,10 @@ public interface Pattern {
                     dz = -dz;
                 }
                 if (dx != 0 || dz != 0) {
-                    Direction d = Math.abs(dx) >= Math.abs(dz)
+                    boolean useX = Math.abs(dx) > Math.abs(dz)
+                            // exact diagonals: pinwheel tie-break so the four corners of a ring are rotations of each other
+                            || (Math.abs(dx) == Math.abs(dz) && (dx > 0) == (dz > 0));
+                    Direction d = useX
                             ? (dx > 0 ? Direction.EAST : Direction.WEST)
                             : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
                     if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, d);

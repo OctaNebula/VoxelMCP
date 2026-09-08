@@ -51,6 +51,11 @@ check("equator and above: half=bottom", prop(east, "half") == "bottom" and prop(
 check("below the equator: half=top", prop(block(4, 7, 0), "half") == "top" and prop(block(0, 7, 4), "half") == "top" and prop(block(0, 4, 0), "half") == "top", (block(4, 7, 0), block(0, 7, 4), block(0, 4, 0)))
 facings = collections.Counter(prop(block(x, 8, z), "facing") for x in range(-4, 5) for z in range(-4, 5) if block(x, 8, z).startswith("stone_brick_stairs"))
 check("all four facings used around the ring", set(facings) == {"north", "south", "east", "west"}, dict(facings))
+# 45° cells: the ring is a rotation of itself, so each corner's facing is the previous corner's facing turned 90°
+corners = {(2, 2): prop(block(3, 8, 3), "facing"), (-2, 2): prop(block(-3, 8, 3), "facing"), (-2, -2): prop(block(-3, 8, -3), "facing"), (2, -2): prop(block(3, 8, -3), "facing")}
+turn = {"west": "north", "north": "east", "east": "south", "south": "west"}  # rotating the ring 90° clockwise (x,z)->(-z,x)
+check("diagonal cells are 4-fold rotationally symmetric", all(v is not None for v in corners.values())
+      and turn[corners[(2, 2)]] == corners[(-2, 2)] and turn[corners[(-2, 2)]] == corners[(-2, -2)] and turn[corners[(-2, -2)]] == corners[(2, -2)], corners)
 check("radial ring stays straight (vanilla only corners front/back neighbours)", all("shape=straight" in block(x, 8, z) for x in range(-4, 5) for z in range(-4, 5) if block(x, 8, z).startswith("stone_brick_stairs")))
 clear()
 
