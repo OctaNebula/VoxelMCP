@@ -63,6 +63,10 @@ for view in ["north", "east", "south", "west", "north-west", "south-east"]:
 err, text, st1, _ = call("render", **{"from": [-1, 0, -1], "size": [22, 10, 22], "zoom": 1})
 err, text, st2, _ = call("render", **{"from": [-1, 0, -1], "size": [22, 10, 22], "zoom": 2})
 check("zoom 2 doubles pixels per block", abs(st2["pixelsPerBlock"] / st1["pixelsPerBlock"] - 2) < 0.01, (st1["pixelsPerBlock"], st2["pixelsPerBlock"]))
+err, text, st3, img3 = call("render", **{"from": [-1, 0, -1], "size": [22, 10, 22], "zoom": 4, "focus": [15, 4, 15], "view": "top"})
+check("focus + zoom: centred on the glass sphere, still covered", not err and "centred on (15, 4, 15)" in text and st3["coverage"] > 0.3, (text, st3.get("coverage")))
+err, text, st4, _ = call("render", **{"from": [-1, 0, -1], "size": [22, 10, 22], "zoom": 4, "focus": [10, 9, 10], "view": "north", "pitch": 10})
+check("focus above the roof at zoom 4 shows less than the sphere focus", not err and st4["coverage"] < st3["coverage"], (st3.get("coverage"), st4.get("coverage")))
 
 print("== rotated frame renders the same scene")
 call("set_origin", x=600, y=100, z=600, facing="east")

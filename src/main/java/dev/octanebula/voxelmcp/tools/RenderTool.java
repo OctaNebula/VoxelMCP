@@ -34,10 +34,12 @@ public final class RenderTool implements Tool {
 
     @Override
     public String description() {
-        return "Look at a box of the world: returns an image rendered from a chosen side, orthographic, with real block colours and "
+        return "Look at a box of the world: returns an image rendered from a chosen side, orthographic, with real block textures and "
                 + "shapes. Use it after building to check proportions, orientation and gaps, then fix and render again. 'view' is "
                 + "where the camera stands relative to the box (the player who set the origin stands at the north); 'pitch' is "
-                + "degrees looking down. Blocks outside the box are not drawn, so include the ground if you want context.";
+                + "degrees looking down. Blocks outside the box are not drawn, so include the ground for context and enlarge the box "
+                + "to zoom out. To look closely at a detail, raise 'zoom' and set 'focus' to the block you care about; the box still "
+                + "decides what is drawn.";
     }
 
     @Override
@@ -51,7 +53,8 @@ public final class RenderTool implements Tool {
                 opt("pitch", Schema.withDefault(Schema.number("degrees the camera looks down, 0..90"), 30)),
                 opt("width", Schema.withDefault(Schema.integer("image width in pixels, 64..1600"), 800)),
                 opt("height", Schema.withDefault(Schema.integer("image height in pixels, 64..1600"), 600)),
-                opt("zoom", Schema.withDefault(Schema.number("1 fits the box; 2 shows the middle half at twice the size"), 1))
+                opt("zoom", Schema.withDefault(Schema.number("magnification: 1 fits the whole box, 2 shows half of it at twice the size, 0.5 adds margin"), 1)),
+                opt("focus", Schema.array("local [x, y, z] to centre the image on; default: the box centre. Combine with zoom to inspect a detail", Schema.integer(null)))
         );
     }
 
@@ -63,7 +66,8 @@ public final class RenderTool implements Tool {
         double pitch = Math.clamp(args.number("pitch", 30), 0, 90);
         int width = Math.clamp(args.integer("width", 800), 64, 1600);
         int height = Math.clamp(args.integer("height", 600), 64, 1600);
-        double zoom = Math.clamp(args.number("zoom", 1), 0.25, 8);
+        double zoom = Math.clamp(args.number("zoom", 1), 0.25, 16);
+        BlockPos focusLocal = args.has("focus") ? args.pos("focus") : null;
         if (region.volume() > VoxelMcp.config().maxRenderBlocks) {
             throw new ToolException("box " + region.describe() + " is " + String.format("%,d", region.volume())
                     + " blocks; render at most " + String.format("%,d", VoxelMcp.config().maxRenderBlocks) + " (maxRenderBlocks in config)");
@@ -96,12 +100,17 @@ public final class RenderTool implements Tool {
         BlockPos b = frame.toWorld(region.maxX(), region.maxY(), region.maxZ());
         int wx0 = Math.min(a.getX(), b.getX()), wy0 = Math.min(a.getY(), b.getY()), wz0 = Math.min(a.getZ(), b.getZ());
         int wx1 = Math.max(a.getX(), b.getX()), wy1 = Math.max(a.getY(), b.getY()), wz1 = Math.max(a.getZ(), b.getZ());
-        double[] center = {(wx0 + wx1 + 1) / 2.0, (wy0 + wy1 + 1) / 2.0, (wz0 + wz1 + 1) / 2.0};
+        double[] boxCenter = {(wx0 + wx1 + 1) / 2.0, (wy0 + wy1 + 1) / 2.0, (wz0 + wz1 + 1) / 2.0};
+        double[] center = boxCenter;
+        if (focusLocal != null) {
+            BlockPos fw = frame.toWorld(focusLocal);
+            center = new double[]{fw.getX() + 0.5, fw.getY() + 0.5, fw.getZ() + 0.5};
+        }
 
         // fit: project the box corners onto the screen axes
         double minR = Double.MAX_VALUE, maxR = -Double.MAX_VALUE, minU = Double.MAX_VALUE, maxU = -Double.MAX_VALUE;
         for (int cx = 0; cx < 2; cx++) for (int cy = 0; cy < 2; cy++) for (int cz = 0; cz < 2; cz++) {
-            double px = (cx == 0 ? wx0 : wx1 + 1) - center[0], py = (cy == 0 ? wy0 : wy1 + 1) - center[1], pz = (cz == 0 ? wz0 : wz1 + 1) - center[2];
+            double px = (cx == 0 ? wx0 : wx1 + 1) - boxCenter[0], py = (cy == 0 ? wy0 : wy1 + 1) - boxCenter[1], pz = (cz == 0 ? wz0 : wz1 + 1) - boxCenter[2];
             double pr = px * right[0] + py * right[1] + pz * right[2], pu = px * up[0] + py * up[1] + pz * up[2];
             minR = Math.min(minR, pr); maxR = Math.max(maxR, pr); minU = Math.min(minU, pu); maxU = Math.max(maxU, pu);
         }
@@ -128,6 +137,8 @@ public final class RenderTool implements Tool {
         }
 
         String text = "Rendered " + region.describe() + " from the " + view + (view.equals("top") ? "" : ", " + Math.round(pitch) + "° down")
+                + (focusLocal != null ? ", centred on (" + focusLocal.toShortString() + ")" : "")
+                + (zoom != 1 ? String.format(Locale.ROOT, ", zoom %.2g", zoom) : "")
                 + "; 1 block ≈ " + String.format(Locale.ROOT, "%.1f", 1 / scale) + " px. "
                 + "In the image, local +x (east) points " + screenDirection(frame, right, up, 1, 0, 0)
                 + ", +z (south, away from the player) points " + screenDirection(frame, right, up, 0, 0, 1)
@@ -141,6 +152,7 @@ public final class RenderTool implements Tool {
         o.addProperty("view", view);
         o.addProperty("pitch", pitch);
         o.addProperty("pixelsPerBlock", 1 / scale);
+        o.addProperty("zoom", zoom);
         o.addProperty("coverage", coverage);
         o.addProperty("textured", textured);
         o.addProperty("width", width);
