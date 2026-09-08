@@ -79,11 +79,12 @@ to compare models over time.
 ## Seeing the build
 
 `render` is a server-side software raycaster: any box, any side, real textures and block
-shapes, in well under a second, no client needed. `screenshot` is the real thing: the tool
-moves a player into spectator at the camera position, that player's client captures its view,
-and the player is put back. It needs the mod installed on the client (Fabric + Fabric API +
-this jar); singleplayer has it by default, a vanilla client joining a dedicated server does
-not, and the tool says so. Spectator's crosshair stays in the shot.
+shapes, in well under a second, no client needed. `screenshot` is the real thing: a player's
+client renders the world from a virtual camera (an invisible client-side entity, so nobody
+moves), hides the HUD, captures the frame and streams it back. It needs the mod installed on
+the client (Fabric + Fabric API + this jar); singleplayer has it by default, a vanilla client
+joining a dedicated server does not, and the tool says so. The camera must be within the
+player's view distance, since the client only has chunks loaded near them.
 
 ## Block states and block entities
 

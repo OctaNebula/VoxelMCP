@@ -51,12 +51,13 @@ public final class ScreenshotService {
         return ServerPlayNetworking.canSend(player, ScreenshotPayloads.Request.TYPE);
     }
 
-    /** Asks the player's client for a capture; the future completes with PNG bytes. */
-    public static CompletableFuture<byte[]> request(ServerPlayer player, int delayTicks, int maxWidth, int fov) {
+    /** Asks the player's client to render from a virtual camera; the future completes with PNG bytes. */
+    public static CompletableFuture<byte[]> request(ServerPlayer player, double x, double y, double z, float yaw, float pitch,
+                                                    int delayTicks, int maxWidth, int fov) {
         int id = IDS.getAndIncrement();
         Pending p = new Pending();
         PENDING.put(id, p);
-        ServerPlayNetworking.send(player, new ScreenshotPayloads.Request(id, delayTicks, maxWidth, fov));
+        ServerPlayNetworking.send(player, new ScreenshotPayloads.Request(id, x, y, z, yaw, pitch, delayTicks, maxWidth, fov));
         VoxelMcp.LOGGER.debug("screenshot {} requested from {}", id, player.getName().getString());
         return p.future;
     }

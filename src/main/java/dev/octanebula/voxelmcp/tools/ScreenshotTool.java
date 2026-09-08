@@ -14,11 +14,8 @@ import dev.octanebula.voxelmcp.world.Worlds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Relative;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -35,10 +32,10 @@ public final class ScreenshotTool implements Tool {
 
     @Override
     public String description() {
-        return "A real in-game screenshot with full lighting and textures, taken through a player's client: the player is moved "
-                + "into spectator mode at the camera position, their client renders and captures the view, and they are put back. "
-                + "Needs a player online whose client has VoxelMCP installed (singleplayer always does). Slower than render "
-                + "(a second or two) and it briefly moves the player, so use render for quick checks and this for final looks.";
+        return "A real in-game screenshot with full lighting and textures, rendered by a player's client from a virtual camera: "
+                + "nobody is moved. Needs a player online whose client has VoxelMCP installed (singleplayer always does), and the "
+                + "camera must be within that player's view distance, since the client only has chunks loaded near them. Slower "
+                + "than render (about a second), so use render for quick checks and this for final looks. The HUD is hidden in the shot.";
     }
 
     @Override
@@ -82,55 +79,44 @@ public final class ScreenshotTool implements Tool {
         }
         final float fyaw = yaw, fpitch = pitch;
 
-        record Saved(ServerPlayer player, ServerLevel level, Vec3 pos, float yaw, float pitch, GameType mode) {
-        }
-        Saved saved = ServerThread.call(ctx.server(), 10, () -> {
-            ServerPlayer player = SetOriginTool.findPlayer(ctx.server(), playerName, "take a screenshot through; a player with the mod on their client must be in the world, or use render");
-            if (!ScreenshotService.clientHasMod(player)) {
-                throw new ToolException(player.getName().getString() + "'s client does not have VoxelMCP installed, so it cannot take screenshots. "
+        ServerPlayer player = ServerThread.call(ctx.server(), 10, () -> {
+            ServerPlayer p = SetOriginTool.findPlayer(ctx.server(), playerName, "take a screenshot through; a player with the mod on their client must be in the world, or use render");
+            if (!ScreenshotService.clientHasMod(p)) {
+                throw new ToolException(p.getName().getString() + "'s client does not have VoxelMCP installed, so it cannot take screenshots. "
                         + "Install the mod on that client (Fabric + Fabric API + the VoxelMCP jar), or use render.");
             }
-            ServerLevel target = Worlds.level(ctx.server(), frame.dimension());
-            Saved s = new Saved(player, player.level(), player.position(), player.getYRot(), player.getXRot(), player.gameMode.getGameModeForPlayer());
-            if (s.mode() != GameType.SPECTATOR) player.setGameMode(GameType.SPECTATOR);
-            double feetY = eye.y - player.getEyeHeight();
-            player.teleportTo(target, eye.x, feetY, eye.z, Set.of(), fyaw, fpitch, false);
-            return s;
+            if (!Worlds.id(p.level()).equals(frame.dimension())) {
+                throw new ToolException(p.getName().getString() + " is in " + Worlds.id(p.level()) + ", not the origin's dimension " + frame.dimension());
+            }
+            int viewChunks = ctx.server().getPlayerList().getViewDistance();
+            double reach = Math.max(1, viewChunks - 1) * 16.0;
+            double dist = Math.hypot(eye.x - p.getX(), eye.z - p.getZ());
+            if (dist > reach) {
+                throw new ToolException(String.format(java.util.Locale.ROOT, "the camera is %.0f blocks from %s but their client only has chunks within about %.0f blocks; "
+                        + "move the camera closer, ask the player to come nearer, or use render", dist, p.getName().getString(), reach));
+            }
+            return p;
         });
 
-        CompletableFuture<byte[]> future = ServerThread.call(ctx.server(), 10, () -> ScreenshotService.request(saved.player(), delay, maxWidth, fov));
+        CompletableFuture<byte[]> future = ServerThread.call(ctx.server(), 10, () -> ScreenshotService.request(player, eye.x, eye.y, eye.z, fyaw, fpitch, delay, maxWidth, fov));
         byte[] png;
-        String failure = null;
         try {
             png = future.get(30, TimeUnit.SECONDS);
         } catch (TimeoutException e) {
-            png = null;
-            failure = "the client did not answer within 30 s";
+            throw new ToolException("screenshot failed: the client did not answer within 30 s");
         } catch (ExecutionException e) {
-            png = null;
-            failure = e.getCause() == null ? e.toString() : e.getCause().getMessage();
+            throw new ToolException("screenshot failed: " + (e.getCause() == null ? e.toString() : e.getCause().getMessage()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            png = null;
-            failure = "interrupted";
+            throw new ToolException("screenshot failed: interrupted");
         }
-        // put the player back regardless
-        ServerThread.call(ctx.server(), 10, () -> {
-            ServerPlayer player = saved.player();
-            if (!player.isRemoved()) {
-                player.teleportTo(saved.level(), saved.pos().x, saved.pos().y, saved.pos().z, Set.of(), saved.yaw(), saved.pitch(), false);
-                if (player.gameMode.getGameModeForPlayer() != saved.mode()) player.setGameMode(saved.mode());
-            }
-            return null;
-        });
-        if (png == null) throw new ToolException("screenshot failed: " + failure);
 
         JsonObject o = new JsonObject();
         o.addProperty("bytes", png.length);
-        o.addProperty("player", saved.player().getName().getString());
-        String text = "Screenshot through " + saved.player().getName().getString() + "'s client from local (" + at.toShortString() + ")"
+        o.addProperty("player", player.getName().getString());
+        String text = "Screenshot rendered by " + player.getName().getString() + "'s client from local (" + at.toShortString() + ")"
                 + (args.has("look_at") ? " looking at (" + args.pos("look_at").toShortString() + ")" : String.format(" yaw %.0f pitch %.0f", args.number("yaw", 0), args.number("pitch", 0)))
-                + (fov != 0 ? ", fov " + fov : "") + ". The player has been returned to where they were.";
+                + (fov != 0 ? ", fov " + fov : "") + ".";
         return ToolResult.image(text, png, o);
     }
 }

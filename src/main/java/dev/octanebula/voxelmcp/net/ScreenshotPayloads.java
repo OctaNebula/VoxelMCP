@@ -16,15 +16,26 @@ public final class ScreenshotPayloads {
     /** Serverbound payload limit is 32767 bytes; leave headroom for the fields. */
     public static final int CHUNK_BYTES = 30_000;
 
-    /** Server to client: capture after {@code delayTicks}, scale to at most {@code maxWidth} pixels wide, optional FOV. */
-    public record Request(int id, int delayTicks, int maxWidth, int fov) implements CustomPacketPayload {
+    /**
+     * Server to client: render from a virtual camera at world (x, y, z) with the given yaw and
+     * pitch, capture after {@code delayTicks}, scale to at most {@code maxWidth} pixels wide, optional FOV.
+     */
+    public record Request(int id, double x, double y, double z, float yaw, float pitch, int delayTicks, int maxWidth, int fov) implements CustomPacketPayload {
         public static final Type<Request> TYPE = new Type<>(net.minecraft.resources.Identifier.fromNamespaceAndPath("voxelmcp", "screenshot_request"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Request::id,
-                ByteBufCodecs.VAR_INT, Request::delayTicks,
-                ByteBufCodecs.VAR_INT, Request::maxWidth,
-                ByteBufCodecs.VAR_INT, Request::fov,
-                Request::new);
+        public static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC = StreamCodec.of(
+                (buf, r) -> {
+                    buf.writeVarInt(r.id());
+                    buf.writeDouble(r.x());
+                    buf.writeDouble(r.y());
+                    buf.writeDouble(r.z());
+                    buf.writeFloat(r.yaw());
+                    buf.writeFloat(r.pitch());
+                    buf.writeVarInt(r.delayTicks());
+                    buf.writeVarInt(r.maxWidth());
+                    buf.writeVarInt(r.fov());
+                },
+                buf -> new Request(buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readFloat(),
+                        buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
