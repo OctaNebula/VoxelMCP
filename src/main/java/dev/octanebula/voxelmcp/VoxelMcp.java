@@ -5,8 +5,11 @@ import dev.octanebula.voxelmcp.mcp.McpServer;
 import dev.octanebula.voxelmcp.mcp.ToolContext;
 import dev.octanebula.voxelmcp.mcp.ToolRegistry;
 import dev.octanebula.voxelmcp.tools.GetBlockTool;
+import dev.octanebula.voxelmcp.tools.GetOriginTool;
 import dev.octanebula.voxelmcp.tools.ServerInfoTool;
 import dev.octanebula.voxelmcp.tools.SetBlockTool;
+import dev.octanebula.voxelmcp.tools.SetOriginTool;
+import dev.octanebula.voxelmcp.world.OriginStore;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -44,9 +47,11 @@ public final class VoxelMcp implements ModInitializer {
 
     private static void onServerStarted(MinecraftServer server) {
         stop();
-        ToolContext ctx = new ToolContext(server);
+        ToolContext ctx = new ToolContext(server, new OriginStore(server));
         ToolRegistry tools = new ToolRegistry()
                 .register(new ServerInfoTool())
+                .register(new SetOriginTool())
+                .register(new GetOriginTool())
                 .register(new GetBlockTool())
                 .register(new SetBlockTool());
         McpServer mcp = new McpServer("voxelmcp", version(), tools, ctx);

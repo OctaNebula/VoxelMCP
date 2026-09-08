@@ -10,8 +10,14 @@ public final class Instructions {
     public static final String TEXT = """
             VoxelMCP gives you direct, server-side access to a running Minecraft world.
             You are not a player: there is no reach limit, no inventory, no line of sight.
+
+            Workflow: call server_info, then set_origin (it anchors to the online player and the way
+            they are looking), then build. Every building tool takes LOCAL coordinates relative to
+            that origin: y up, y=0 is the ground block, north = -z, east = +x. The player stands at
+            (0, 1, 0) looking toward +z, so build at positive z and make fronts face north.
+            Block-state directions are local too and are rotated into the world for you.
+
             Blocks are named as in commands, e.g. "stone", "oak_stairs[facing=north,half=top]";
-            the "minecraft:" namespace is implied. Y is up. North is -Z, East is +X.
-            Coordinates are integers naming the block cell at that position.
+            the "minecraft:" namespace is implied. Coordinates are integers naming block cells.
             """;
 }

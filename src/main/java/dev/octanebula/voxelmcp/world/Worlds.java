@@ -36,9 +36,22 @@ public final class Worlds {
     }
 
     public static void checkInBounds(ServerLevel level, BlockPos pos) throws ToolException {
-        if (!level.isInWorldBounds(pos)) {
-            throw new ToolException("position " + pos.toShortString() + " is outside the world; y must be within ["
+        checkInBounds(level, pos, null);
+    }
+
+    /**
+     * @param frame when given, the error names the local position the model passed and the
+     *              local y range, since the world position means nothing to it
+     */
+    public static void checkInBounds(ServerLevel level, BlockPos pos, Frame frame) throws ToolException {
+        if (level.isInWorldBounds(pos)) return;
+        if (frame == null) {
+            throw new ToolException("position (" + pos.toShortString() + ") is outside the world; y must be within ["
                     + level.getMinY() + ", " + level.getMaxY() + "] and |x|,|z| < 30000000");
         }
+        BlockPos local = frame.toLocal(pos);
+        throw new ToolException("local position (" + local.toShortString() + ") is outside the world; local y must be within ["
+                + (level.getMinY() - frame.origin().getY()) + ", " + (level.getMaxY() - frame.origin().getY())
+                + "] for this origin, and world |x|,|z| < 30000000");
     }
 }
