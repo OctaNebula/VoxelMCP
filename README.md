@@ -1,4 +1,4 @@
-<!-- logo: docs/img/logo.png, rendered by the mod itself; added with the icon -->
+<p align="center"><img src="docs/img/logo.png" alt="VoxelMCP" width="160"></p>
 
 <h1 align="center">VoxelMCP</h1>
 
@@ -33,18 +33,38 @@ model describes intent and the mod computes voxels.
 
 ## What models build with it
 
-An Imperial-class Star Destroyer, about 300 blocks long and 499k blocks, built by Claude Fable
-5.1 from one prompt and no reference images: hull and superstructure as mirror-symmetric
-scripts, then four render-look-fix passes. These are the mod's own `render` output.
+<p align="center"><img src="docs/img/isd_v2_bow.png" alt="Imperial-class Star Destroyer, rendered by the mod" width="100%"></p>
 
-| Bow quarter | Side |
+An Imperial-class Star Destroyer, about 300 blocks long and half a million blocks, built by
+Claude Fable 5.1 in a Claude Code session with nothing but these tools. The first pass came from
+one prompt and no reference images: hull and superstructure as mirror-symmetric scripts, then
+four render-look-fix passes. In a second pass a person compared renders against reference
+images and asked for corrections, which reshaped the bridge, the terraces and the stern.
+
+| Stern quarter | Side |
 |---|---|
-| ![](docs/img/isd_bow_quarter.png) | ![](docs/img/isd_side.png) |
-| **Stern** | **Top** |
-| ![](docs/img/isd_stern.png) | ![](docs/img/isd_top.png) |
+| ![](docs/img/isd_v2_stern_quarter.png) | ![](docs/img/isd_v2_side.png) |
+| **Stern** | **In-game screenshot** |
+| ![](docs/img/isd_v2_stern.png) | ![](docs/img/isd_v2_shot.jpg) |
 
-The schematic and the scripts the model wrote are in [`docs/builds/isd_v1`](docs/builds/isd_v1),
-kept as-is so later models can be compared against the same prompt.
+Before and after the feedback pass, same angles:
+
+| First pass, one prompt | After feedback |
+|---|---|
+| ![](docs/img/isd_stern.png) | ![](docs/img/isd_v2_stern.png) |
+| ![](docs/img/isd_side.png) | ![](docs/img/isd_v2_side.png) |
+
+Both passes together, as reported by Claude Code's usage screen:
+
+| Output tokens | API requests | API time | Cost | Files edited on disk |
+|---|---|---|---|---|
+| 495k | 95 | 2 h 25 min | about $77 | none |
+
+The model never wrote a file: every script arrived as a tool argument and the mod executed it.
+The first pass is archived as-is in [`docs/builds/isd_v1`](docs/builds/isd_v1) (schematic and
+the scripts the model wrote) so later models can be compared against the same prompt; the
+corrected build is in [`docs/builds/isd_v2`](docs/builds/isd_v2). The logo at the top is a
+6-block cube the mod rendered of itself; the recipe is in [`docs/img`](docs/img/README.md).
 
 ## Quick start
 
