@@ -62,6 +62,15 @@ b = Client("Smoke B")
 anon = Client(None)
 check("initialize returns session ids", a.sid and b.sid and a.sid != b.sid, (a.sid, b.sid))
 
+print("== unknown session ids are refused so clients re-initialise")
+try:
+    req = urllib.request.Request(MCP, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode(),
+                                 headers={"Content-Type": "application/json", "Mcp-Session-Id": "stale-after-restart"})
+    urllib.request.urlopen(req, timeout=10)
+    check("stale session id -> 404", False)
+except urllib.error.HTTPError as e:
+    check("stale session id -> 404", e.code == 404, e.code)
+
 print("== origins are per client")
 err, text, _ = a.call("set_origin", x=900, y=100, z=900, facing="south")
 err2, text2, _ = b.call("set_origin", x=900, y=100, z=950, facing="east")

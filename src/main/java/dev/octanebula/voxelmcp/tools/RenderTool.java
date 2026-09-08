@@ -54,7 +54,9 @@ public final class RenderTool implements Tool {
                 opt("width", Schema.withDefault(Schema.integer("image width in pixels, 64..1600"), 800)),
                 opt("height", Schema.withDefault(Schema.integer("image height in pixels, 64..1600"), 600)),
                 opt("zoom", Schema.withDefault(Schema.number("magnification: 1 fits the whole box, 2 shows half of it at twice the size, 0.5 adds margin"), 1)),
-                opt("focus", Schema.array("local [x, y, z] to centre the image on; default: the box centre. Combine with zoom to inspect a detail", Schema.integer(null)))
+                opt("focus", Schema.array("local [x, y, z] to centre the image on; default: the box centre. Combine with zoom to inspect a detail", Schema.integer(null))),
+                opt("background", Schema.withDefault(Schema.string("'sky', 'transparent', or a hex colour like #101418"), "sky")),
+                opt("save", Schema.string("also write the image to config/voxelmcp/images/<save>.png and report the path"))
         );
     }
 
@@ -123,6 +125,15 @@ public final class RenderTool implements Tool {
         long t1 = System.nanoTime();
         Raycaster.Camera cam = new Raycaster.Camera(forward, right, up, center, scale, width, height);
         Raycaster caster = new Raycaster(snap, cam);
+        String bg = args.string("background", "sky").trim().toLowerCase(Locale.ROOT);
+        if (bg.equals("transparent")) caster.withBackground(-1);
+        else if (bg.startsWith("#") && bg.length() == 7) {
+            try {
+                caster.withBackground(Integer.parseInt(bg.substring(1), 16));
+            } catch (NumberFormatException e) {
+                throw new ToolException("background must be 'sky', 'transparent', or #rrggbb");
+            }
+        } else if (!bg.equals("sky")) throw new ToolException("background must be 'sky', 'transparent', or #rrggbb");
         BufferedImage img = caster.render();
         double coverage = caster.coverage();
         boolean textured = caster.textured();
@@ -149,6 +160,11 @@ public final class RenderTool implements Tool {
                     + (dev.octanebula.voxelmcp.render.Textures.unavailableReason() != null ? " (" + dev.octanebula.voxelmcp.render.Textures.unavailableReason() + ")" : "") + ". ")
                 + String.format(Locale.ROOT, "(snapshot %d ms, render %d ms, %d KB)", (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, png.length / 1024);
         JsonObject o = new JsonObject();
+        if (args.has("save")) {
+            java.nio.file.Path saved = ImageStore.save(args.string("save"), png);
+            o.addProperty("file", saved.toString());
+            text += " Saved to " + saved + ".";
+        }
         o.addProperty("view", view);
         o.addProperty("pitch", pitch);
         o.addProperty("pixelsPerBlock", 1 / scale);

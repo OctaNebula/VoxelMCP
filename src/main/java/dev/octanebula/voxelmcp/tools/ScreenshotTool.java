@@ -48,7 +48,8 @@ public final class ScreenshotTool implements Tool {
                 opt("fov", Schema.integer("field of view for the shot, 30-110; default: the player's setting")),
                 opt("player", Schema.string("which online player to use; default: the only one")),
                 opt("max_width", Schema.withDefault(Schema.integer("scale the image down to this width"), 1280)),
-                opt("delay_ticks", Schema.withDefault(Schema.integer("ticks to wait for chunks to render before capturing"), 20))
+                opt("delay_ticks", Schema.withDefault(Schema.integer("ticks to wait for chunks to render before capturing"), 20)),
+                opt("save", Schema.string("also write the image to config/voxelmcp/images/<save>.png and report the path"))
         );
     }
 
@@ -130,9 +131,18 @@ public final class ScreenshotTool implements Tool {
         JsonObject o = new JsonObject();
         o.addProperty("bytes", png.length);
         o.addProperty("player", target);
+        String savedNote = "";
+        if (args.has("save")) {
+            java.nio.file.Path saved = ImageStore.save(args.string("save"), png);
+            o.addProperty("file", saved.toString());
+            savedNote = " Saved to " + saved + ".";
+        }
+        int[] dims = ImageStore.pngSize(png);
+        o.addProperty("width", dims[0]);
+        o.addProperty("height", dims[1]);
         String text = "Screenshot rendered by " + target + "'s client from local (" + at.toShortString() + ")"
                 + (args.has("look_at") ? " looking at (" + args.pos("look_at").toShortString() + ")" : String.format(" yaw %.0f pitch %.0f", args.number("yaw", 0), args.number("pitch", 0)))
-                + (fov != 0 ? ", fov " + fov : "") + ".";
+                + (fov != 0 ? ", fov " + fov : "") + " (" + dims[0] + "x" + dims[1] + ")." + savedNote;
         return ToolResult.image(text, png, o);
     }
 }

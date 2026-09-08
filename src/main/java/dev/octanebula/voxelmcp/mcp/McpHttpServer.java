@@ -205,6 +205,12 @@ public final class McpHttpServer implements AutoCloseable {
         Session session = sid == null ? null : sessions.get(sid);
         boolean isInitialize = message.isJsonObject() && message.getAsJsonObject().has("method")
                 && "initialize".equals(message.getAsJsonObject().get("method").getAsString());
+        if (sid != null && session == null && !isInitialize) {
+            // A session id we do not know (typically: the server restarted). The spec says 404, and
+            // clients then start a new session with initialize, keeping their client name and history.
+            sendText(ex, 404, "unknown or expired Mcp-Session-Id; send initialize to start a new session");
+            return;
+        }
         if (isInitialize) {
             session = new Session(UUID.randomUUID().toString());
             sessions.put(session.id, session);

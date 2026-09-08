@@ -16,8 +16,10 @@ public final class Raycaster {
     public record Camera(double[] forward, double[] right, double[] up, double[] center, double scale, int width, int height) {
     }
 
-    private static final int SKY = 0x87CEEB;
+    public static final int DEFAULT_SKY = 0x87CEEB;
     private static final int MAX_TRANSLUCENT = 6;
+    /** Sentinel for "nothing hit"; callers decide whether that is sky colour or transparency. */
+    private static final int SKY = 0x7FFFFFFF;
 
     private final Snapshot snap;
     private final Camera cam;
@@ -29,6 +31,13 @@ public final class Raycaster {
     private final int[][] tints;
     private final boolean textured;
     private long blockPixels;
+    /** Background: 0xRRGGBB, or -1 for a transparent background. */
+    private int background = DEFAULT_SKY;
+
+    public Raycaster withBackground(int rgbOrMinusOne) {
+        this.background = rgbOrMinusOne;
+        return this;
+    }
 
     public Raycaster(Snapshot snap, Camera cam) {
         this.snap = snap;
@@ -70,7 +79,8 @@ public final class Raycaster {
 
     public BufferedImage render() {
         int w = cam.width(), h = cam.height();
-        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        boolean transparent = background == -1;
+        BufferedImage img = new BufferedImage(w, h, transparent ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
         int[] row = new int[w];
         double[] f = cam.forward(), r = cam.right(), u = cam.up(), c = cam.center();
         double far = snap.sizeX + snap.sizeY + snap.sizeZ + 8;
@@ -83,7 +93,8 @@ public final class Raycaster {
                 double oz = c[2] + r[2] * vx + u[2] * vy - f[2] * far;
                 int px = trace(ox, oy, oz, f[0], f[1], f[2]);
                 if (px != SKY) blockPixels++;
-                row[i] = px;
+                if (px == SKY) row[i] = transparent ? 0 : background;
+                else row[i] = transparent ? (0xFF000000 | px) : px;
             }
             img.setRGB(0, j, w, 1, row, 0, w);
         }
@@ -205,7 +216,8 @@ public final class Raycaster {
                 nx = 0; ny = 0; nz = -sz;
             }
         }
-        return accumulated < 0 ? SKY : blend(accumulated, SKY, 1 - accumulatedAlpha);
+        if (accumulated < 0) return SKY;
+        return blend(accumulated, background == -1 ? DEFAULT_SKY : background, 1 - accumulatedAlpha);
     }
 
     /** ARGB texel under the hit point, or -1 when no texture is available for that face. */

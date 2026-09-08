@@ -1,135 +1,126 @@
-# VoxelMCP
+<!-- logo: docs/img/logo.png, rendered by the mod itself; added with the icon -->
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server that runs *inside* Minecraft
-as a Fabric mod, built for one question: **how good are AI agents at Minecraft builds?**
+<h1 align="center">VoxelMCP</h1>
 
-Existing Minecraft MCP servers puppeteer a fake player through Mineflayer, so every block
-placement obeys reach, inventory, and line-of-sight rules and the model spends its tokens on
-navigation instead of design. VoxelMCP has direct, server-side world access: any coordinate,
-any block, thousands of blocks per call, undo, and WorldEdit-style patterns, masks, and
-transforms, all designed so the model describes intent and the mod computes voxels.
+<p align="center">
+  A <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server that runs <em>inside</em> Minecraft as a Fabric mod,
+  built to find out how good AI agents are at Minecraft builds.
+</p>
 
-## Status
+<p align="center">
+  <a href="https://github.com/OctaNebula/VoxelMCP/actions/workflows/ci.yml"><img src="https://github.com/OctaNebula/VoxelMCP/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Minecraft-26.2-brightgreen" alt="Minecraft 26.2">
+  <img src="https://img.shields.io/badge/Fabric%20Loader-0.19.5%2B-blue" alt="Fabric Loader">
+  <img src="https://img.shields.io/badge/license-GPL--3.0-lightgrey" alt="GPL-3.0">
+</p>
 
-MVP complete: 30 tools covering origin and local coordinates, bulk fills with WorldEdit
-pattern and mask syntax, shapes and expression-driven generation, batch and scripted
-placement, undo, clipboard and schematics, block states and block entities, and two ways to
-see the result. Everything below the roadmap is verified by the assertion suites in `scripts/`.
+---
 
-## Requirements
+Existing Minecraft MCP servers puppeteer a fake player through Mineflayer: every block obeys
+reach, inventory and line-of-sight rules, and the model spends its tokens walking instead of
+designing. VoxelMCP has direct, server-side world access and a tool surface designed so the
+model describes intent and the mod computes voxels.
 
-- Minecraft 26.2 (Java Edition), Fabric Loader 0.19.5+
-- Java 25
-- Optional, for the `screenshot` tool: the same jar installed on the game client
+- **Local coordinates with a facing.** Set an origin on the player and every tool works in a
+  small, rotation-aware frame. "Front faces north" means toward the player, always.
+- **WorldEdit vocabulary.** Patterns like `60%stone,40%andesite`, masks like `#exposed stone`,
+  `//generate`-style expressions with noise: syntax the models already know.
+- **Bulk everything.** Fills, shapes, batch placement, and a JavaScript scripting tool that
+  places a hundred thousand blocks in one call, all undoable.
+- **Eyes.** A server-side textured renderer returns an image in well under a second; a real
+  in-game screenshot is one tool call away when a client has the mod.
+- **No dependencies** beyond Fabric Loader. Nothing Mojang-owned is bundled.
 
-No other mods. Fabric API is not used; the mod's only bundled library is Rhino for scripting.
+## What models build with it
 
-## Running
+An Imperial-class Star Destroyer, about 300 blocks long and 499k blocks, built by Claude Fable
+5.1 from one prompt and no reference images: hull and superstructure as mirror-symmetric
+scripts, then four render-look-fix passes. These are the mod's own `render` output.
 
-Drop the jar from `build/libs/` into your `mods/` folder on a dedicated server or a Fabric
-client (the integrated singleplayer server works too). Nothing else is required. When a world is up, the MCP endpoint
-listens at `http://127.0.0.1:8642/mcp` (Streamable HTTP, JSON responses).
+| Bow quarter | Side |
+|---|---|
+| ![](docs/img/isd_bow_quarter.png) | ![](docs/img/isd_side.png) |
+| **Stern** | **Top** |
+| ![](docs/img/isd_stern.png) | ![](docs/img/isd_top.png) |
 
-Point Claude Code at it from the project directory (already configured via `.mcp.json`), or:
+The schematic and the scripts the model wrote are in [`docs/builds/isd_v1`](docs/builds/isd_v1),
+kept as-is so later models can be compared against the same prompt.
 
-```
-claude mcp add --transport http voxelmcp http://127.0.0.1:8642/mcp
-```
+## Quick start
 
-Settings live in `config/voxelmcp.json` (`bind`, `port`, optional bearer `token`, limits).
+1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.2 on a dedicated server
+   or a client, and drop `voxelmcp-<version>.jar` into `mods/`. Nothing else is required.
+2. Start a world. The endpoint listens at `http://127.0.0.1:8642/mcp` (Streamable HTTP).
+3. Connect your agent. For Claude Code:
+   ```
+   claude mcp add --transport http voxelmcp http://127.0.0.1:8642/mcp
+   ```
+   Any MCP client that speaks Streamable HTTP works.
+4. Join the world, then ask for a build. The model calls `set_origin` on you and starts placing.
 
-Each MCP client gets its own origin and undo history, keyed by the client name it sends on
-`initialize` (Claude Code, a test script, another agent), stored in the world save under
-`<world>/voxelmcp/` so both survive restarts. Callers that never initialise share the
-`anonymous` entry.
+Settings live in `config/voxelmcp.json`: bind address, port, optional bearer token, and limits.
+For the `screenshot` tool, install the same jar on the game client; it finds the endpoint at
+`http://127.0.0.1:8642` by default (`config/voxelmcp-client.json` to change).
+
+## Tools
+
+| Area | Tools |
+|---|---|
+| Orientation | `server_info`, `set_origin`, `get_origin` |
+| Blocks | `get_block`, `set_block`, `set_blocks`, `fill`, `replace` |
+| Shapes | `sphere`, `cylinder`, `pyramid`, `line`, `generate` |
+| Scripting | `run_script` (JavaScript with the same API and pattern syntax) |
+| Clipboard | `copy`, `paste`, `stack`, `move`, `schematic` (Sponge `.schem`) |
+| Properties and data | `set_properties`, `block_entity`, `set_sign`, `set_container` |
+| Seeing | `render`, `screenshot` |
+| Safety | `undo`, `redo`, `history`, `edit_settings` |
+| Escape hatch | `run_command` |
+
+Every editing tool takes a pattern, an optional mask, and block-update options; every edit is
+one undo step. Stairs, logs and other directional blocks can be auto-oriented from the shape
+they are part of (`facing=inward`, `half=auto`, `axis=auto`), which is how a hollow sphere of
+stairs becomes a real dome.
+
+## How it works
+
+- **Frame.** The origin is a position plus a facing snapped to 90°. Block states rotate with the
+  frame, so a model that says `facing=north` always gets a block facing the player.
+- **Editor.** Edits run on the server thread in time-boxed slices chained through the server's
+  task queue, so a 2M-block fill takes a few seconds without freezing the game. Physics is off
+  by default; fences, walls and stair corners still connect unless block updates are turned off.
+- **History and origin** are per MCP client and persist with the world.
+- **Render** snapshots a box on the server thread and raycasts it off-thread with real block
+  shapes and textures read from the game's own assets (never bundled). **Screenshot** borrows a
+  player's view for about a second through a small client mod that talks HTTP to the endpoint.
+- **Scripting** uses Mozilla Rhino, bundled inside the jar: `set`, `fill`, `sphere`, `cylinder`,
+  `line`, noise functions, and the same pattern strings as the tools.
 
 ## Development
 
 ```
-./gradlew build            # jar in build/libs/
-./gradlew runServer        # dev server in run/ (game 25565, MCP 8642); EULA, flat creative world, config generated
-./gradlew runTestServer    # second server in run-test/ (game 25566, MCP 8643) for automated tests
+./gradlew build            # jar in build/libs/; installs into a client if voxelmcp.clientModsDir is set
+./gradlew runServer        # dev server in run/ (game 25565, MCP 8642)
+./gradlew runTestServer    # second server in run-test/ (game 25566, MCP 8643) for the suites
 scripts/smoke.sh http://127.0.0.1:8643   # every assertion suite against the test server
 ```
 
-Keep tests on the test server: histories are per client, but the world itself is shared, and a
-regression run on the world you build in is not a good time.
+The suites in `scripts/` cover fills, shapes, generate, undo, orientation, render, scripting,
+sessions, clipboard, block entities, and the screenshot channel (with a fake client). CI runs
+all of them headlessly.
 
-To have every build drop the jar into your client (needed for `screenshot`), put the instance's
-mods folder in `~/.gradle/gradle.properties`:
+To have every build drop the jar into your client, put the instance's mods folder in
+`~/.gradle/gradle.properties`: `voxelmcp.clientModsDir=/path/to/instance/minecraft/mods`.
 
-```
-voxelmcp.clientModsDir=/path/to/instance/minecraft/mods
-```
+## Roadmap
 
-`./gradlew installClient` does it on demand; `build` runs it automatically when set.
-
-## Roadmap (MVP)
-
-1. ~~Mod on 26.2, MCP over Streamable HTTP, Claude Code connected~~
-2. ~~Origin with facing; all tools take local coordinates~~
-3. ~~Fill and replace with WorldEdit pattern and mask syntax~~
-4. ~~Sphere, cylinder, pyramid, line, and `generate` with expressions~~
-5. ~~Copy, paste, rotate, flip, stack~~
-6. ~~Undo and redo~~
-7. Region read-back and palette validation
-8. ~~Block-state editing (change properties in place) and block entities: chests, signs,
-   banners, and the rest, with clean tool surfaces~~
-
-Reordered after the first live tests (renderer and scale before paste):
-
-- ~~Render tool: server-side voxel raycaster returning a PNG so the model can see its build~~
-- ~~Batch placement and an in-mod script tool for procedural builds at scale~~
-- ~~History tied to the MCP session and persisted with the world; a separate test-server run
-  config so automated tests never touch a play world~~
-- ~~Copy, paste, rotate, flip, stack (roadmap step 5) and schematic import/export~~
-
-Later: an optional Mineflayer bridge for player-perspective tasks; a versioned benchmark set
-to compare models over time.
-
-## Seeing the build
-
-`render` is a server-side software raycaster: any box, any side, real textures and block
-shapes, in well under a second, no client needed. `screenshot` is the real thing, rendered by a
-player's game client. The tool borrows that player's view for about a second: their screen
-shows the camera position, the frame is captured without HUD or hand, and their view returns.
-The player entity itself never moves. It needs the jar installed on the client; singleplayer
-has it by default, a vanilla client joining a dedicated server does not, and the tool says so.
-The camera must be within the player's view distance, since the client only has chunks loaded
-near them.
-
-The client mod talks to the server over the MCP HTTP endpoint (it long-polls for capture
-requests and posts the PNG back), not over Minecraft packets. It looks for
-`http://127.0.0.1:8642` by default; set `endpoint` and `token` in `config/voxelmcp-client.json`
-on the client for a remote server, and bind the server endpoint accordingly.
-
-## Block states and block entities
-
-`set_properties` changes properties in place on one block or across a box (with an optional
-mask), so a model can open doors, turn stairs, light furnaces or waterlog without restating the
-block. `block_entity` reads or merges the SNBT data behind a block (the `/data` format);
-`set_sign` and `set_container` cover the two common cases without any NBT; `set_block` takes an
-optional `data` compound to place and fill in one call. Undo restores blocks but not their
-contents.
-
-## Clipboard and schematics
-
-`copy` (optionally `cut`) reads a box into a per-client clipboard with an anchor; `paste` places
-it with quarter-turn rotation and x/z/y flips, skipping air unless asked and honouring a mask;
-`stack` repeats a box along a direction; `move` shifts a box. `schematic` saves the clipboard
-as a Sponge `.schem` (version 3) and loads versions 2 and 3, the format WorldEdit and most
-tools exchange, from `config/voxelmcp/schematics/`. Block entities (chest contents, sign text)
-are not carried yet; that is roadmap step 8.
-
-## Scripting
-
-`run_script` executes JavaScript inside the server against a block buffer and applies the
-result as one undo step. It exposes `set`, `get`, `fill`, `sphere`, `cylinder`, `pyramid`,
-`line`, the noise functions, and `log`, all in local coordinates with the same pattern syntax
-as the tools. The engine is Mozilla Rhino (bundled): ES6 `let`/`const`, arrow functions,
-template strings and destructuring work; classes do not. No Java access, no network.
+Done: the MVP above. Next: a versioned benchmark set with a runner that captures schematic,
+render, screenshot and token counts per run, so models can be compared over time; terrain
+tools (smooth, overlay, deform); a view-preserving offscreen screenshot; an optional Mineflayer
+bridge for player-perspective tasks.
 
 ## License
 
-GPL-3.0-or-later. Parts adapted from [WorldEdit](https://github.com/EngineHub/WorldEdit); see
-`THIRD_PARTY.md`. Bundles [Rhino](https://github.com/mozilla/rhino) (MPL-2.0).
+GPL-3.0-or-later. The sphere, cylinder, pyramid and line algorithms are adapted from
+[WorldEdit](https://github.com/EngineHub/WorldEdit) (GPL-3.0); pattern, mask and expression
+syntax follow WorldEdit's for familiarity. Bundles [Rhino](https://github.com/mozilla/rhino)
+(MPL-2.0). See `THIRD_PARTY.md`.

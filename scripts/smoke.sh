@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end smoke test against a running VoxelMCP endpoint.
 # Usage: scripts/smoke.sh [http://127.0.0.1:8642]
-set -euo pipefail
+set -uo pipefail
+FAILED_SUITES=0
 BASE="${1:-http://127.0.0.1:8642}"
 MCP="$BASE/mcp"
 H=(-H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream')
@@ -93,31 +94,34 @@ call set_block '{"x":5,"y":0,"z":0,"block":"air"}' >/dev/null
 echo done
 
 section "fill / replace assertions"
-python3 "$(dirname "$0")/smoke_fill.py" "$BASE"
+python3 "$(dirname "$0")/smoke_fill.py" "$BASE" || FAILED_SUITES=$((FAILED_SUITES+1))
 
 section "shapes / generate / edit settings assertions"
-python3 "$(dirname "$0")/smoke_shapes.py" "$BASE"
+python3 "$(dirname "$0")/smoke_shapes.py" "$BASE" || FAILED_SUITES=$((FAILED_SUITES+1))
 
 section "undo / redo / history assertions"
-python3 "$(dirname "$0")/smoke_undo.py" "$BASE"
+python3 "$(dirname "$0")/smoke_undo.py" "$BASE" || FAILED_SUITES=$((FAILED_SUITES+1))
 
 section "auto orientation assertions"
-python3 "$(dirname "$0")/smoke_orient.py" "$BASE"
+python3 "$(dirname "$0")/smoke_orient.py" "$BASE" || FAILED_SUITES=$((FAILED_SUITES+1))
 
 section "render assertions"
-python3 "$(dirname "$0")/smoke_render.py" "$BASE"
+python3 "$(dirname "$0")/smoke_render.py" "$BASE" || FAILED_SUITES=$((FAILED_SUITES+1))
 
 section "set_blocks / run_script assertions"
-python3 "$(dirname "$0")/smoke_script.py" "$BASE"
+python3 "$(dirname "$0")/smoke_script.py" "$BASE" || FAILED_SUITES=$((FAILED_SUITES+1))
 
 section "per-client origin and history assertions"
-python3 "$(dirname "$0")/smoke_sessions.py" "$BASE" "${WORLD_DIR:-run-test/world}"
+python3 "$(dirname "$0")/smoke_sessions.py" "$BASE" "${WORLD_DIR:-run-test/world}" || FAILED_SUITES=$((FAILED_SUITES+1))
 
 section "copy / paste / stack / move / schematic assertions"
-python3 "$(dirname "$0")/smoke_clipboard.py" "$BASE"
+python3 "$(dirname "$0")/smoke_clipboard.py" "$BASE" || FAILED_SUITES=$((FAILED_SUITES+1))
 
 section "properties / block entity / sign / container assertions"
-python3 "$(dirname "$0")/smoke_entities.py" "$BASE"
+python3 "$(dirname "$0")/smoke_entities.py" "$BASE" || FAILED_SUITES=$((FAILED_SUITES+1))
 
 section "screenshot channel assertions (fake client)"
-python3 "$(dirname "$0")/smoke_screenshot.py" "$BASE"
+python3 "$(dirname "$0")/smoke_screenshot.py" "$BASE" || FAILED_SUITES=$((FAILED_SUITES+1))
+
+if [ "$FAILED_SUITES" -ne 0 ]; then echo "$FAILED_SUITES suite(s) failed"; exit 1; fi
+echo "all suites passed"

@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: ./gradlew build --no-daemon
+      - name: Start the test server
+        run: |
+          ./gradlew runTestServer --no-daemon > test-server.log 2>&1 &
+          for i in $(seq 1 300); do
+            grep -q "MCP endpoint ready" test-server.log && break
+            sleep 1
+          done
+          grep -q "MCP endpoint ready" test-server.log || { tail -50 test-server.log; exit 1; }
+      - name: Run every assertion suite
+        run: WORLD_DIR=run-test/world scripts/smoke.sh http://127.0.0.1:8643
+      - name: Server log on failure
+        if: failure()
+        run: tail -100 test-server.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voxelmcp-jar
+          path: build/libs/voxelmcp-*.jar
+          if-no-files-found: error
