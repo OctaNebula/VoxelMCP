@@ -50,11 +50,22 @@ public final class VoxelMcpClient implements ClientModInitializer {
     }
 
     private static volatile boolean capturing;
+    /** Set on the client thread once the settle delay has passed; consumed by the render mixin at the end of the next full frame. */
+    private static volatile Runnable armed;
     private ClientConfig config;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
     public static boolean isCapturing() {
         return capturing;
+    }
+
+    /** Called by the GameRenderer mixin at the tail of every frame that rendered the level. */
+    public static void onFrameRendered() {
+        Runnable r = armed;
+        if (r != null) {
+            armed = null;
+            r.run();
+        }
     }
 
     @Override
@@ -167,9 +178,10 @@ public final class VoxelMcpClient implements ClientModInitializer {
         }
         Thread.sleep(delayTicks * 50L);
 
+        // Arm the capture; the GameRenderer mixin fires it at the end of the next full frame, so the
+        // render target holds a complete picture. Nothing else touches the screen or the buffer here.
         CompletableFuture<byte[]> shot = new CompletableFuture<>();
-        mc.execute(() -> {
-            closeScreen(mc);
+        armed = () -> {
             try {
                 Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
                     try {
@@ -185,11 +197,13 @@ public final class VoxelMcpClient implements ClientModInitializer {
                 restore(mc, state);
                 shot.completeExceptionally(e);
             }
-        });
+        };
         byte[] png;
         try {
-            png = shot.get();
+            png = shot.get(15, java.util.concurrent.TimeUnit.SECONDS);
         } catch (Exception e) {
+            armed = null;
+            mc.execute(() -> restore(mc, state));
             postError(id, "could not capture: " + (e.getCause() == null ? e : e.getCause()));
             return;
         }
@@ -215,9 +229,10 @@ public final class VoxelMcpClient implements ClientModInitializer {
         }
     }
 
+    /** Closes any open screen (pause menu, chat) without rendering a transitional frame. */
     private static void closeScreen(Minecraft mc) {
         try {
-            mc.setScreenAndShow(null);
+            if (mc.gui.screen() != null) mc.gui.setScreen(null);
         } catch (Exception ignored) {
         }
     }
