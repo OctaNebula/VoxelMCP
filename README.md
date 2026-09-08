@@ -53,6 +53,15 @@ scripts/smoke.sh http://127.0.0.1:8643   # every assertion suite against the tes
 Keep tests on the test server: histories are per client, but the world itself is shared, and a
 regression run on the world you build in is not a good time.
 
+To have every build drop the jar into your client (needed for `screenshot`), put the instance's
+mods folder in `~/.gradle/gradle.properties`:
+
+```
+voxelmcp.clientModsDir=/path/to/instance/minecraft/mods
+```
+
+`./gradlew installClient` does it on demand; `build` runs it automatically when set.
+
 ## Roadmap (MVP)
 
 1. ~~Mod on 26.2, MCP over Streamable HTTP, Claude Code connected~~

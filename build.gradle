@@ -238,3 +238,30 @@ sourceSets.main.resources.srcDir(blockColorsDir)
 processResources.dependsOn(tasks.bakeBlockColors)
 
 tasks.named("sourcesJar") { dependsOn(tasks.bakeBlockColors) }
+
+// ---------------------------------------------------------------------------------------------
+// Install the built jar into a client instance after every build. Set
+//   voxelmcp.clientModsDir=/path/to/instance/minecraft/mods
+// in ~/.gradle/gradle.properties (user-level, not in the repo). Skipped when unset or missing.
+// ---------------------------------------------------------------------------------------------
+def clientModsDir = providers.gradleProperty('voxelmcp.clientModsDir').orNull
+if (clientModsDir != null) {
+    tasks.register('installClient') {
+        description = "Copies the mod jar into ${clientModsDir}"
+        dependsOn 'jar'
+        doLast {
+            def dir = file(clientModsDir)
+            if (!dir.isDirectory()) {
+                println "installClient: ${dir} does not exist, skipped"
+                return
+            }
+            dir.listFiles().findAll { it.name.startsWith('voxelmcp-') && it.name.endsWith('.jar') }.each { it.delete() }
+            copy {
+                from tasks.jar.archiveFile
+                into dir
+            }
+            println "installClient: ${tasks.jar.archiveFile.get().asFile.name} -> ${dir}"
+        }
+    }
+    tasks.named('build') { finalizedBy 'installClient' }
+}
