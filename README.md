@@ -53,6 +53,14 @@ scripts/smoke.sh         # drive the endpoint with curl
 8. Block-state editing (change properties in place) and block entities: chests, signs,
    banners, and the rest, with clean tool surfaces
 
+Reordered after the first live tests (renderer and scale before paste):
+
+- Render tool: server-side voxel raycaster returning a PNG so the model can see its build
+- Batch placement and an in-mod script tool for procedural builds at scale
+- History tied to the MCP session and persisted with the world; a separate test-server run
+  config so automated tests never touch a play world
+- Copy, paste, rotate, flip, stack (roadmap step 5) and schematic import/export
+
 Later: client-side screenshots for vision feedback; an optional Mineflayer bridge for
 player-perspective tasks; a versioned benchmark set to compare models over time.
 
