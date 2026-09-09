@@ -54,6 +54,17 @@ check("top view reported", "from the top" in text, text)
 err, text, st, img = call("render", **{"from": [0, 12, 0], "size": [5, 5, 5]})
 check("empty box: coverage 0 and says so", not err and st["coverage"] == 0 and "Nothing but sky" in text, text)
 
+print("== yaw and supersampling")
+err, text, sty, imgy = call("render", **{"from": [-1, 0, -1], "size": [22, 10, 22], "yaw": 26.57, "pitch": 30})
+check("yaw renders and is reported", not err and "heading 26.6°" in text and abs(sty["yaw"] - 26.57) < 0.01, text)
+err, text, st45, _ = call("render", **{"from": [-1, 0, -1], "size": [22, 10, 22], "yaw": 45, "pitch": 30})
+err, text, stne, _ = call("render", **{"from": [-1, 0, -1], "size": [22, 10, 22], "view": "north-east", "pitch": 30})
+check("yaw 45 matches the north-east view", abs(st45["coverage"] - stne["coverage"]) < 0.002, (st45["coverage"], stne["coverage"]))
+err, text, sts, imgs = call("render", **{"from": [-1, 0, -1], "size": [22, 10, 22], "width": 200, "height": 150, "supersample": 3})
+check("supersampled image keeps its size", not err and png_size(base64.b64decode(imgs["data"])) == (200, 150) and sts["supersample"] == 3, text)
+err, text, st1, _ = call("render", **{"from": [-1, 0, -1], "size": [22, 10, 22], "width": 200, "height": 150})
+check("supersampling does not change coverage much", abs(sts["coverage"] - st1["coverage"]) < 0.02, (sts["coverage"], st1["coverage"]))
+
 print("== views and zoom")
 cov = {}
 for view in ["north", "east", "south", "west", "north-west", "south-east"]:

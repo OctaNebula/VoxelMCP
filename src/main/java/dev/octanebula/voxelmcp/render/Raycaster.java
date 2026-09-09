@@ -30,12 +30,19 @@ public final class Raycaster {
     private final Textures.Texture[][] textures;
     private final int[][] tints;
     private final boolean textured;
-    private long blockPixels;
+    private long blockPixels, samples;
+    private int supersample = 1;
     /** Background: 0xRRGGBB, or -1 for a transparent background. */
     private int background = DEFAULT_SKY;
 
     public Raycaster withBackground(int rgbOrMinusOne) {
         this.background = rgbOrMinusOne;
+        return this;
+    }
+
+    /** Trace {@code s}x{@code s} rays per pixel and average them: smoother edges, {@code s}² the work. */
+    public Raycaster withSupersample(int s) {
+        this.supersample = Math.clamp(s, 1, 4);
         return this;
     }
 
@@ -78,23 +85,50 @@ public final class Raycaster {
     }
 
     public BufferedImage render() {
-        int w = cam.width(), h = cam.height();
+        int w = cam.width(), h = cam.height(), s = supersample;
         boolean transparent = background == -1;
         BufferedImage img = new BufferedImage(w, h, transparent ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
         int[] row = new int[w];
+        int[] sub = new int[w * s * s]; // s sub-rows of w*s samples, ARGB
         double[] f = cam.forward(), r = cam.right(), u = cam.up(), c = cam.center();
         double far = snap.sizeX + snap.sizeY + snap.sizeZ + 8;
+        double scale = cam.scale() / s;
+        int W = w * s, H = h * s;
+        blockPixels = 0;
+        samples = (long) W * H;
         for (int j = 0; j < h; j++) {
-            double vy = (h / 2.0 - j - 0.5) * cam.scale();
-            for (int i = 0; i < w; i++) {
-                double vx = (i - w / 2.0 + 0.5) * cam.scale();
-                double ox = c[0] + r[0] * vx + u[0] * vy - f[0] * far;
-                double oy = c[1] + r[1] * vx + u[1] * vy - f[1] * far;
-                double oz = c[2] + r[2] * vx + u[2] * vy - f[2] * far;
-                int px = trace(ox, oy, oz, f[0], f[1], f[2]);
-                if (px != SKY) blockPixels++;
-                if (px == SKY) row[i] = transparent ? 0 : background;
-                else row[i] = transparent ? (0xFF000000 | px) : px;
+            for (int sj = 0; sj < s; sj++) {
+                double vy = (H / 2.0 - (j * s + sj) - 0.5) * scale;
+                int base = sj * W;
+                for (int i = 0; i < W; i++) {
+                    double vx = (i - W / 2.0 + 0.5) * scale;
+                    double ox = c[0] + r[0] * vx + u[0] * vy - f[0] * far;
+                    double oy = c[1] + r[1] * vx + u[1] * vy - f[1] * far;
+                    double oz = c[2] + r[2] * vx + u[2] * vy - f[2] * far;
+                    int px = trace(ox, oy, oz, f[0], f[1], f[2]);
+                    if (px != SKY) blockPixels++;
+                    if (px == SKY) sub[base + i] = transparent ? 0 : (0xFF000000 | background);
+                    else sub[base + i] = 0xFF000000 | px;
+                }
+            }
+            if (s == 1) {
+                for (int i = 0; i < w; i++) row[i] = transparent ? sub[i] : (sub[i] & 0xFFFFFF);
+            } else {
+                // premultiplied average of the s*s samples under each pixel
+                for (int i = 0; i < w; i++) {
+                    long a = 0, rr = 0, gg = 0, bb = 0;
+                    for (int sj = 0; sj < s; sj++) for (int si = 0; si < s; si++) {
+                        int p = sub[sj * W + i * s + si];
+                        int pa = p >>> 24;
+                        a += pa; rr += ((p >> 16) & 255) * pa; gg += ((p >> 8) & 255) * pa; bb += (p & 255) * pa;
+                    }
+                    int n = s * s;
+                    if (a == 0) row[i] = 0;
+                    else {
+                        int oa = (int) (a / n), or = (int) (rr / a), og = (int) (gg / a), ob = (int) (bb / a);
+                        row[i] = transparent ? (oa << 24) | (or << 16) | (og << 8) | ob : (or << 16) | (og << 8) | ob;
+                    }
+                }
             }
             img.setRGB(0, j, w, 1, row, 0, w);
         }
@@ -103,7 +137,7 @@ public final class Raycaster {
 
     /** Fraction of the last rendered image covered by blocks rather than sky. */
     public double coverage() {
-        return blockPixels / (double) (cam.width() * cam.height());
+        return samples == 0 ? 0 : blockPixels / (double) samples;
     }
 
     /** Colour seen along one ray. */

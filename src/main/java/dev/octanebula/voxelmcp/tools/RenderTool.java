@@ -50,10 +50,12 @@ public final class RenderTool implements Tool {
                 opt("size", Schema.array("extent from 'from' as [width, height, depth]; use instead of 'to'", Schema.integer(null))),
                 opt("view", Schema.withDefault(Schema.enumOf("camera position relative to the box",
                         "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west", "top"), "north-east")),
+                opt("yaw", Schema.number("camera heading in degrees instead of 'view', Minecraft convention: 0 looks south, 90 west, 180 north, 270 east; 45 is the north-east view, 26.6 the 2:1 pixel-art isometric")),
                 opt("pitch", Schema.withDefault(Schema.number("degrees the camera looks down, 0..90"), 30)),
                 opt("width", Schema.withDefault(Schema.integer("image width in pixels, 64..1600"), 800)),
                 opt("height", Schema.withDefault(Schema.integer("image height in pixels, 64..1600"), 600)),
                 opt("zoom", Schema.withDefault(Schema.number("magnification: 1 fits the whole box, 2 shows half of it at twice the size, 0.5 adds margin"), 1)),
+                opt("supersample", Schema.withDefault(Schema.integer("render at this multiple of the size and average down, 1..4: smooth edges for small images"), 1)),
                 opt("focus", Schema.array("local [x, y, z] to centre the image on; default: the box centre. Combine with zoom to inspect a detail", Schema.integer(null))),
                 opt("background", Schema.withDefault(Schema.string("'sky', 'transparent', or a hex colour like #101418"), "sky")),
                 opt("save", Schema.string("also write the image to config/voxelmcp/images/<save>.png and report the path"))
@@ -69,6 +71,8 @@ public final class RenderTool implements Tool {
         int width = Math.clamp(args.integer("width", 800), 64, 1600);
         int height = Math.clamp(args.integer("height", 600), 64, 1600);
         double zoom = Math.clamp(args.number("zoom", 1), 0.25, 16);
+        int supersample = Math.clamp(args.integer("supersample", 1), 1, 4);
+        Double yaw = args.has("yaw") ? ((args.number("yaw") % 360) + 360) % 360 : null;
         BlockPos focusLocal = args.has("focus") ? args.pos("focus") : null;
         if (region.volume() > VoxelMcp.config().maxRenderBlocks) {
             throw new ToolException("box " + region.describe() + " is " + String.format("%,d", region.volume())
@@ -89,6 +93,10 @@ public final class RenderTool implements Tool {
             default -> throw new ToolException("view must be one of north, north-east, east, south-east, south, south-west, west, north-west, top");
         };
         if (view.equals("top")) pitch = 89.9;
+        else if (yaw != null) {
+            camDir = new double[]{Math.sin(Math.toRadians(yaw)), 0, -Math.cos(Math.toRadians(yaw))};
+            view = String.format(Locale.ROOT, "heading %.1f°", yaw);
+        }
         double az = Math.hypot(camDir[0], camDir[2]);
         double cosP = Math.cos(Math.toRadians(pitch)), sinP = Math.sin(Math.toRadians(pitch));
         double[] forwardLocal = {-camDir[0] / az * cosP, -sinP, -camDir[2] / az * cosP};
@@ -124,7 +132,7 @@ public final class RenderTool implements Tool {
         Snapshot snap = ServerThread.call(ctx.server(), 60, () -> Snapshot.take(level, wx0, wy0, wz0, wx1, wy1, wz1));
         long t1 = System.nanoTime();
         Raycaster.Camera cam = new Raycaster.Camera(forward, right, up, center, scale, width, height);
-        Raycaster caster = new Raycaster(snap, cam);
+        Raycaster caster = new Raycaster(snap, cam).withSupersample(supersample);
         String bg = args.string("background", "sky").trim().toLowerCase(Locale.ROOT);
         if (bg.equals("transparent")) caster.withBackground(-1);
         else if (bg.startsWith("#") && bg.length() == 7) {
@@ -147,7 +155,7 @@ public final class RenderTool implements Tool {
             throw new ToolException("could not encode PNG: " + e.getMessage());
         }
 
-        String text = "Rendered " + region.describe() + " from the " + view + (view.equals("top") ? "" : ", " + Math.round(pitch) + "° down")
+        String text = "Rendered " + region.describe() + " from " + (yaw != null ? view : "the " + view) + (view.equals("top") ? "" : ", " + Math.round(pitch) + "° down")
                 + (focusLocal != null ? ", centred on (" + focusLocal.toShortString() + ")" : "")
                 + (zoom != 1 ? String.format(Locale.ROOT, ", zoom %.2g", zoom) : "")
                 + "; 1 block ≈ " + String.format(Locale.ROOT, "%.1f", 1 / scale) + " px. "
@@ -166,7 +174,9 @@ public final class RenderTool implements Tool {
             text += " Saved to " + saved + ".";
         }
         o.addProperty("view", view);
+        if (yaw != null) o.addProperty("yaw", yaw);
         o.addProperty("pitch", pitch);
+        o.addProperty("supersample", supersample);
         o.addProperty("pixelsPerBlock", 1 / scale);
         o.addProperty("zoom", zoom);
         o.addProperty("coverage", coverage);
