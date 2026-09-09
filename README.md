@@ -121,8 +121,7 @@ every build copy the jar into a client instance, set
 
 ## Contributing
 
-Pull requests are welcome. For anything bigger than a fix, open an issue first so it can be
-discussed. Run `scripts/smoke.sh` against a test server before submitting; CI runs the same
+Pull requests are welcome. Run `scripts/smoke.sh` against a test server before submitting; CI runs the same
 suites. Contributions are licensed under the GPL like the rest of the project.
 
 ## Roadmap
