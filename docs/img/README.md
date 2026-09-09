@@ -13,17 +13,22 @@ client). Nothing was retouched beyond trimming and scaling.
 
 ## Logo
 
-One scene, built with `fill` and `set_blocks` at world (0, 120, 200): a ten-block cube banded
-purple, blue, light blue and white, its top north-east corner cut along a diagonal plane and the
-missing blocks on their way in as orange concrete, shrinking with distance; to its right, in the
-plane of the cube's north face, the wordmark as free-standing block letters one block deep, light
-blue for "Voxel" and orange for "MCP", laid out so they read left to right from the camera's side.
+One scene, built with `fill` and `set_blocks` at world (0, 120, 200) and rendered from the
+isometric north-east view, 30° down. The mark is a ten-block cube banded purple, blue, light blue
+and white, its top north-east corner cut along a diagonal plane and the missing blocks on their
+way in as orange concrete, shrinking with distance.
 
-The header is a single `render` call on that scene from heading 26.6° (the 2:1 pixel-art
-isometric, which keeps the letters' side faces thin and the line of text rising gently), pitched
-30° down, transparent background, supersampled twice. The mark alone is the same call over the
-cube's box at 512 and 128 px. The files are the PNGs the tool returned, byte for byte; the script
-only chooses `zoom` and `focus` so the blocks fill the frame.
+The wordmark is built to be read at that 45° heading: each pixel of a 5x9 font is one cube placed
+along the diagonal the camera looks down, so the camera sees every pixel corner-on, north and east
+face side by side, and a row of pixels is horizontal on screen with no face straying into a
+neighbouring gap. A corner-on cube is wider than it is tall in the image, which is why the font
+is drawn tall. "Voxel" is light blue, "MCP" orange, and the letters stand on the same ground as
+the cube, three steps past its right-hand corner.
+
+The header is a single `render` call over the scene, transparent background, supersampled
+twice. The mark alone is the same call over the cube's box at 512 and 128 px. The files are the
+PNGs the tool returned, byte for byte; the script only chooses `zoom` and `focus` so the blocks
+fill the frame.
 
 `logo.py` does all of it against a running server:
 

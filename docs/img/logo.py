@@ -12,7 +12,7 @@ import base64, json, math, os, sys, time, urllib.request
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8642"
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.dirname(os.path.abspath(__file__))
 MCP = BASE + "/mcp"
-YAW, PITCH = 26.57, 30  # the 2:1 pixel-art isometric heading; letters keep thin side faces and rise gently
+VIEW, PITCH = "north-east", 30  # the isometric view: 45° heading, 30° down
 
 
 def call(tool, **args):
@@ -31,23 +31,23 @@ def call(tool, **args):
 # ---- the scene ---------------------------------------------------------------------------------
 N, CUT = 10, 5
 BANDS = ["purple_concrete"] * 3 + ["blue_concrete"] * 3 + ["light_blue_concrete"] * 3 + ["white_concrete"]
-FONT = {
-    "V": ["X...X", "X...X", "X...X", "X...X", "X...X", ".X.X.", "..X.."],
-    "o": [".....", ".....", ".XXX.", "X...X", "X...X", "X...X", ".XXX."],
-    "x": [".....", ".....", "X...X", ".X.X.", "..X..", ".X.X.", "X...X"],
-    "e": [".....", ".....", ".XXX.", "X...X", "XXXXX", "X....", ".XXXX"],
-    "l": ["X", "X", "X", "X", "X", "X", "X"],
-    "M": ["X...X", "XX.XX", "X.X.X", "X...X", "X...X", "X...X", "X...X"],
-    "C": [".XXX.", "X...X", "X....", "X....", "X....", "X...X", ".XXX."],
-    "P": ["XXXX.", "X...X", "X...X", "XXXX.", "X....", "X....", "X...."],
-    " ": [".", ".", ".", ".", ".", ".", "."],
+FONT = {  # 5x9: a corner-on cube is wider than it is tall on screen, so the letters are drawn tall
+    "V": ["X...X", "X...X", "X...X", "X...X", "X...X", "X...X", "X...X", ".X.X.", "..X.."],
+    "o": [".....", ".....", ".....", ".XXX.", "X...X", "X...X", "X...X", "X...X", ".XXX."],
+    "x": [".....", ".....", ".....", "X...X", "X...X", ".X.X.", "..X..", ".X.X.", "X...X"],
+    "e": [".....", ".....", ".....", ".XXX.", "X...X", "X...X", "XXXXX", "X....", ".XXXX"],
+    "l": ["X", "X", "X", "X", "X", "X", "X", "X", "X"],
+    "M": ["X...X", "XX.XX", "X.X.X", "X.X.X", "X...X", "X...X", "X...X", "X...X", "X...X"],
+    "C": [".XXX.", "X...X", "X....", "X....", "X....", "X....", "X....", "X...X", ".XXX."],
+    "P": ["XXXX.", "X...X", "X...X", "X...X", "XXXX.", "X....", "X....", "X....", "X...."],
+    " ": [".", ".", ".", ".", ".", ".", ".", ".", "."],
 }
 WORDS = [("Voxel", "light_blue_concrete"), (" ", None), ("MCP", "orange_concrete")]
 
 
 def build():
     """Places the scene and returns every block position, for framing."""
-    call("fill", **{"from": [-70, 0, -30], "size": [100, 40, 60], "pattern": "air"})
+    call("fill", **{"from": [-70, 0, -70], "size": [100, 40, 100], "pattern": "air"})
     placed = []
     # a banded cube; its top north-east corner cut along a diagonal plane (Manhattan distance < CUT)
     for y in range(1, N + 1):
@@ -73,9 +73,11 @@ def build():
         incoming.append((cx + dx, cy + dy, cz + dz))
     call("set_blocks", blocks=[[*p, 0] for p in incoming], palette=["orange_concrete"])
     placed += incoming
-    # the wordmark: one block deep, standing in the plane of the cube's north face, laid out toward -x so it
-    # reads left to right for a camera on the north-east side
-    letters, palette, x = [], [], -3
+    # the wordmark, legible at 45°: every pixel is one cube on the (-x, -z) diagonal, which the camera sees
+    # corner-on, north and east face side by side; a row of pixels is then horizontal on screen and no
+    # face lands in a neighbouring gap. Column i sits at (-i, y, -i), starting three steps past the
+    # cube's right-hand corner (0, 0), standing on the same ground.
+    letters, palette, col = [], [], 3
     for word, block in WORDS:
         if block and block not in palette:
             palette.append(block)
@@ -84,17 +86,17 @@ def build():
             for r, row in enumerate(rows):
                 for c, cell in enumerate(row):
                     if cell == "X":
-                        p = (x - c, 7 - r, 0)
+                        p = (-(col + c), 1 + len(rows) - 1 - r, -(col + c))
                         letters.append([*p, palette.index(block)])
                         placed.append(p)
-            x -= len(rows[0]) + 1
+            col += len(rows[0]) + 1
     call("set_blocks", blocks=letters, palette=palette)
     return placed
 
 
 # ---- framing: choose zoom and focus so the blocks, not their bounding box, fill the image --------
 def framing(placed, width, height=None, margin=0.03):
-    cam = (math.sin(math.radians(YAW)), 0, -math.cos(math.radians(YAW)))
+    cam = (1 / math.sqrt(2), 0, -1 / math.sqrt(2))  # the north-east camera, as RenderTool places it
     cp, sp = math.cos(math.radians(PITCH)), math.sin(math.radians(PITCH))
     f = (-cam[0] * cp, -sp, -cam[2] * cp)
 
@@ -133,7 +135,7 @@ def framing(placed, width, height=None, margin=0.03):
 
 def render(path, placed, width, height=None, margin=0.03):
     lo, hi, focus, zoom, height = framing(placed, width, height, margin)
-    text, img = call("render", **{"from": lo, "to": hi, "yaw": YAW, "pitch": PITCH, "zoom": round(zoom, 4), "focus": focus,
+    text, img = call("render", **{"from": lo, "to": hi, "view": VIEW, "pitch": PITCH, "zoom": round(zoom, 4), "focus": focus,
                                   "width": width, "height": height, "background": "transparent", "supersample": 2})
     open(path, "wb").write(base64.b64decode(img["data"]))
     print(os.path.basename(path), f"{width}x{height}:", text.split(". ")[0])
@@ -152,4 +154,4 @@ mark = [p for p in scene if p[0] >= -1]  # the cube and its incoming blocks
 render(os.path.join(OUT, "header.png"), scene, 1600)
 render(os.path.join(OUT, "logo.png"), mark, 512, 512, margin=0.04)
 render(os.path.join(OUT, "icon.png"), mark, 128, 128, margin=0.04)
-call("fill", **{"from": [-70, 0, -30], "size": [100, 40, 60], "pattern": "air"})
+call("fill", **{"from": [-70, 0, -70], "size": [100, 40, 100], "pattern": "air"})
