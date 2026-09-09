@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Assertion-based checks for the render tool."""
-import json, struct, sys, urllib.request, base64
+import json, struct, sys, urllib.request, base64, os, tempfile
 sys.stdout.reconfigure(line_buffering=True)
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8642"
@@ -45,7 +45,7 @@ check("default size 800x600", png_size(data) == (800, 600), png_size(data))
 check("coverage reported and plausible", 0.05 < st["coverage"] < 0.9 and "cover" in text, (st["coverage"], text))
 check("textures were used (dev classpath has the client assets)", st.get("textured") is True, text)
 check("text names the view and axes", "north-east" in text and "+x" in text and "+z" in text, text)
-open("/tmp/claude-1000/voxelmcp_render_test.png", "wb").write(data)
+open(os.path.join(tempfile.gettempdir(), "voxelmcp_render_test.png"), "wb").write(data)  # for eyeballing
 
 err, text, st, img = call("render", **{"from": [-1, 0, -1], "size": [22, 10, 22], "width": 320, "height": 240, "view": "top"})
 check("custom size honoured", png_size(base64.b64decode(img["data"])) == (320, 240))

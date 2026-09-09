@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assertion-based checks for per-client origin and history, and their persistence.
 Usage: smoke_sessions.py [base] [world-dir] [--phase2]   (phase2 runs after a server restart)"""
-import json, sys, os, glob, urllib.request
+import time, json, sys, os, glob, urllib.request
 sys.stdout.reconfigure(line_buffering=True)
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -119,14 +119,30 @@ check("B's undo reverts B's glass", not err and "undid fill" in text, text)
 a.call("fill", **{"from": [0, 1, 0], "size": [3, 3, 3], "pattern": "stone"})  # leave A with one undoable edit for phase 2
 
 print("== persistence on disk")
+
+def settle(read, ok, timeout=15):
+    """History and origin files are written by a background thread; wait for them to catch up."""
+    deadline = time.time() + timeout
+    while True:
+        try:
+            value = read()
+            if ok(value):
+                return value
+        except (OSError, ValueError):
+            value = None
+        if time.time() > deadline:
+            return value
+        time.sleep(0.2)
+
 idx = os.path.join(WORLD, "voxelmcp", "history", "smoke-a", "index.json")
+fill_listed = lambda d: bool(d and d.get("undo")) and d["undo"][0]["size"] == 27 and d["undo"][0]["description"].startswith("fill")
+d = settle(lambda: json.load(open(idx)), fill_listed)
 check("A's history index written", os.path.exists(idx), idx)
-if os.path.exists(idx):
-    d = json.load(open(idx))
-    check("  ...index lists the fill with its size", d["undo"] and d["undo"][0]["size"] == 27 and d["undo"][0]["description"].startswith("fill"), d)
-    chg = glob.glob(os.path.join(WORLD, "voxelmcp", "history", "smoke-a", "*.chg"))
-    check("  ...change set file exists", len(chg) >= 1, chg)
-check("A's origin file written", os.path.exists(os.path.join(WORLD, "voxelmcp", "origins", "smoke-a.json")))
+check("  ...index lists the fill with its size", fill_listed(d), d)
+chg = settle(lambda: glob.glob(os.path.join(WORLD, "voxelmcp", "history", "smoke-a", "*.chg")), lambda c: len(c) >= 1)
+check("  ...change set file exists", len(chg) >= 1, chg)
+origin_file = os.path.join(WORLD, "voxelmcp", "origins", "smoke-a.json")
+check("A's origin file written", settle(lambda: os.path.exists(origin_file), bool, timeout=5) is True, origin_file)
 check("B's origin file written", os.path.exists(os.path.join(WORLD, "voxelmcp", "origins", "smoke-b.json")))
 
 print(f"\n{'ALL PASSED' if failures == 0 else str(failures) + ' FAILED'}")
