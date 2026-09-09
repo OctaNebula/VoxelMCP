@@ -63,9 +63,9 @@ The first pass is archived as-is in [`docs/builds/isd_v1`](docs/builds/isd_v1) (
 the scripts the model wrote) so later models can be compared against the same prompt; the
 corrected build is in [`docs/builds/isd_v2`](docs/builds/isd_v2).
 
-The header above is the same idea at small scale: the mark and the wordmark are blocks placed
-by the tools and rendered by the `render` tool, nothing drawn by hand. The script that rebuilds
-them against any running VoxelMCP server is [`docs/img/logo.py`](docs/img/logo.py).
+The header above is the same idea at small scale: the cube and the letters are blocks placed by
+the tools, and the image is one `render` call over them, no drawing tool involved. The script
+that rebuilds it against any running VoxelMCP server is [`docs/img/logo.py`](docs/img/logo.py).
 
 ## Quick start
 
@@ -111,7 +111,8 @@ stairs becomes a real dome.
   by default; fences, walls and stair corners still connect unless block updates are turned off.
 - **History and origin** are per MCP client and persist with the world.
 - **Render** snapshots a box on the server thread and raycasts it off-thread with real block
-  shapes and textures read from the game's own assets (never bundled). **Screenshot** borrows a
+  shapes and textures read from the game's own assets (never bundled), from any heading and
+  pitch, with zoom, focus, background and supersampling options. **Screenshot** borrows a
   player's view for about a second through a small client mod that talks HTTP to the endpoint.
 - **Scripting** uses Mozilla Rhino, bundled inside the jar: `set`, `fill`, `sphere`, `cylinder`,
   `line`, noise functions, and the same pattern strings as the tools.
