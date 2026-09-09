@@ -9,20 +9,26 @@ client). Nothing was retouched beyond trimming and scaling.
 | `isd_stern.png`, `isd_side.png` | first pass of the Star Destroyer, `docs/builds/isd_v1`, one prompt |
 | `isd_v2_*.png` | the corrected build, `docs/builds/isd_v2`, background `#06080d` |
 | `isd_v2_shot.jpg` | in-game screenshot of the same build |
-| `logo.png` | the logo, recipe below |
+| `logo.png`, `header.png` | the logo and README header, recipe below |
 
 ## Logo
 
-A 6-block cube with the top north-east corner missing and the missing piece on its way,
-built and rendered with the tools, at world (0, 120, 200) facing south:
+The mark is a ten-block cube banded purple, blue, light blue and white, with its top
+north-east corner cut along a diagonal plane and the missing blocks on their way in as orange
+concrete, shrinking with distance. The wordmark is a seven-block pixel font, two blocks deep,
+light blue for "Voxel" and orange for "MCP", rendered from the south at a 15° pitch so the top
+faces catch the light. Both are placed with `fill` and `set_blocks` at world (0, 120, 200) and
+rendered with `render` on a transparent background; ImageMagick only trims, scales and puts the
+two renders side by side.
+
+`logo.py` does all of it against a running server and writes the three files:
 
 ```
-set_origin  x=0 y=120 z=200 facing=south
-fill        from=[0,1,0]  size=[6,6,6]  pattern=smooth_quartz
-fill        from=[3,4,0]  size=[3,3,3]  pattern=air              # the bite
-fill        from=[3,10,0] size=[3,3,3]  pattern=orange_concrete  # the piece on its way
-render      from=[0,1,0] to=[5,12,5] view=north-east pitch=25 width=1024 height=1024 background=transparent
+python3 docs/img/logo.py http://127.0.0.1:8642 docs/img
 ```
 
-The image is then trimmed, padded to a square and scaled: 512 px for `logo.png`,
-128 px for the mod icon at `src/main/resources/assets/voxelmcp/icon.png`.
+| File | What |
+|---|---|
+| `logo.png` | the mark, 512 px |
+| `header.png` | mark and wordmark, the README header |
+| `icon.png` | the mark at 128 px, copied to `src/main/resources/assets/voxelmcp/icon.png` |

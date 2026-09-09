@@ -1,6 +1,4 @@
-<p align="center"><img src="docs/img/logo.png" alt="VoxelMCP" width="160"></p>
-
-<h1 align="center">VoxelMCP</h1>
+<p align="center"><img src="docs/img/header.png" alt="VoxelMCP" width="720"></p>
 
 <p align="center">
   A <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server that runs <em>inside</em> Minecraft as a Fabric mod,
@@ -63,8 +61,11 @@ Both passes together, as reported by Claude Code's usage screen:
 The model never wrote a file: every script arrived as a tool argument and the mod executed it.
 The first pass is archived as-is in [`docs/builds/isd_v1`](docs/builds/isd_v1) (schematic and
 the scripts the model wrote) so later models can be compared against the same prompt; the
-corrected build is in [`docs/builds/isd_v2`](docs/builds/isd_v2). The logo at the top is a
-6-block cube the mod rendered of itself; the recipe is in [`docs/img`](docs/img/README.md).
+corrected build is in [`docs/builds/isd_v2`](docs/builds/isd_v2).
+
+The header above is the same idea at small scale: the mark and the wordmark are blocks placed
+by the tools and rendered by the `render` tool, nothing drawn by hand. The script that rebuilds
+them against any running VoxelMCP server is [`docs/img/logo.py`](docs/img/logo.py).
 
 ## Quick start
 
