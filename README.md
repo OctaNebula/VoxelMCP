@@ -122,7 +122,8 @@ every build copy the jar into a client instance, set
 ## Contributing
 
 Pull requests are welcome. Run `scripts/smoke.sh` against a test server before submitting; CI runs the same
-suites. Contributions are licensed under the GPL like the rest of the project.
+suites. AI-assisted contributions are always welcome as long as they're reviewed properly and co-autorship is clearly displayed.
+All contributions are licensed under the GPL like the rest of the project.
 
 ## Roadmap
 
