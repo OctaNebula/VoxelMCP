@@ -9,7 +9,7 @@
     "client": [
         "client.GameRendererMixin",
         "client.GuiMixin",
-        "client.ItemInHandRendererMixin"
+        "client.FirstPersonHandsAndItemsRendererMixin"
     ],
     "injectors": {
         "defaultRequire": 1

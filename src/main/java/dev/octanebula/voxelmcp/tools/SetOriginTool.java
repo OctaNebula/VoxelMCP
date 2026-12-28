@@ -81,7 +81,7 @@ public final class SetOriginTool implements Tool {
         BlockPos.MutableBlockPos p = feet.below().mutable();
         int floor = Math.max(level.getMinY(), feet.getY() - 1 - 256);
         while (p.getY() >= floor) {
-            if (level.getBlockState(p).blocksMotion()) return p.immutable();
+            if (Worlds.blocksMotion(level.getBlockState(p))) return p.immutable();
             p.move(Direction.DOWN);
         }
         return feet.below();

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/OctaNebula/VoxelMCP/actions/workflows/ci.yml"><img src="https://github.com/OctaNebula/VoxelMCP/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/Minecraft-26.2-brightgreen" alt="Minecraft 26.2">
+  <img src="https://img.shields.io/badge/Minecraft-26.3-brightgreen" alt="Minecraft 26.3">
   <img src="https://img.shields.io/badge/Fabric%20Loader-0.19.5%2B-blue" alt="Fabric Loader">
   <img src="https://img.shields.io/badge/license-GPL--3.0-lightgrey" alt="GPL-3.0">
 </p>
@@ -36,7 +36,7 @@ well current models can build when they are not puppeteering a fake player one b
 
 ## Installation
 
-Requires Minecraft 26.2 with Fabric Loader 0.19.5 or newer, on a dedicated server or a client.
+Requires Minecraft 26.3 with Fabric Loader 0.19.5 or newer, on a dedicated server or a client.
 Put `voxelmcp-<version>.jar` in `mods/`. Fabric API is not needed.
 
 Once a world is loaded the server listens at `http://127.0.0.1:8642/mcp` (MCP Streamable

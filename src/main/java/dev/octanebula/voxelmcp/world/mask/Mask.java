@@ -4,6 +4,7 @@ import dev.octanebula.voxelmcp.mcp.ToolException;
 import dev.octanebula.voxelmcp.world.BlockMatcher;
 import dev.octanebula.voxelmcp.world.LocalWorld;
 import dev.octanebula.voxelmcp.world.Syntax;
+import dev.octanebula.voxelmcp.world.Worlds;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -47,7 +48,7 @@ public interface Mask {
         switch (token.toLowerCase()) {
             case "#existing" -> { return (w, x, y, z, c) -> !c.isAir(); }
             case "#air" -> { return (w, x, y, z, c) -> c.isAir(); }
-            case "#solid" -> { return (w, x, y, z, c) -> c.blocksMotion(); }
+            case "#solid" -> { return (w, x, y, z, c) -> Worlds.blocksMotion(c); }
             case "#surface" -> { return (w, x, y, z, c) -> !c.isAir() && w.get(x, y + 1, z).isAir(); }
             case "#exposed" -> { return (w, x, y, z, c) -> !c.isAir() && (w.get(x, y + 1, z).isAir() || w.get(x, y - 1, z).isAir()
                     || w.get(x + 1, y, z).isAir() || w.get(x - 1, y, z).isAir() || w.get(x, y, z + 1).isAir() || w.get(x, y, z - 1).isAir()); }

@@ -5,11 +5,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Dimension lookup and bounds checks. */
+/** Dimension lookup, bounds checks and block solidity. */
 public final class Worlds {
     private Worlds() {}
 
@@ -33,6 +35,15 @@ public final class Worlds {
             }
         }
         throw new ToolException("unknown dimension '" + dimension + "'; available: " + String.join(", ", ids(server)));
+    }
+
+    /**
+     * Whether a block stops movement. 26.3 replaced {@code BlockState.blocksMotion()} with the
+     * {@code #blocks_motion} tag; this keeps the old rule, which also covers modded blocks that
+     * are not in the tag.
+     */
+    public static boolean blocksMotion(BlockState state) {
+        return state.isSolid() && !state.is(Blocks.COBWEB) && !state.is(Blocks.BAMBOO_SAPLING);
     }
 
     public static void checkInBounds(ServerLevel level, BlockPos pos) throws ToolException {

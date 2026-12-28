@@ -1,7 +1,7 @@
 package dev.octanebula.voxelmcp.world.expr;
 
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
+import net.minecraft.world.level.levelgen.synth.PerlinNoise;
 
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -12,19 +12,19 @@ import java.util.concurrent.ConcurrentHashMap;
 final class Noise {
     private Noise() {}
 
-    private static final ConcurrentHashMap<Long, ImprovedNoise> PERLIN = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Long, PerlinNoise> PERLIN = new ConcurrentHashMap<>();
 
-    private static ImprovedNoise perlinFor(long seed) {
-        return PERLIN.computeIfAbsent(seed, s -> new ImprovedNoise(RandomSource.create(s)));
+    private static PerlinNoise perlinFor(long seed) {
+        return PERLIN.computeIfAbsent(seed, s -> new PerlinNoise(RandomSource.create(s)));
     }
 
     /** {@code perlin(seed, x, y, z, frequency, octaves, persistence)}: fractal Perlin, lacunarity 2. */
     static double perlin(double seed, double x, double y, double z, double frequency, double octaves, double persistence) {
-        ImprovedNoise n = perlinFor((long) seed);
+        PerlinNoise n = perlinFor((long) seed);
         int oct = Math.max(1, (int) octaves);
         double value = 0, amplitude = 1, f = frequency;
         for (int i = 0; i < oct; i++) {
-            value += n.noise(x * f, y * f, z * f) * amplitude;
+            value += n.get(x * f, y * f, z * f) * amplitude;
             f *= 2;
             amplitude *= persistence;
         }
@@ -33,12 +33,12 @@ final class Noise {
 
     /** {@code ridgedmulti(seed, x, y, z, frequency, octaves)}: libnoise-style ridged multifractal. */
     static double ridgedmulti(double seed, double x, double y, double z, double frequency, double octaves) {
-        ImprovedNoise n = perlinFor((long) seed);
+        PerlinNoise n = perlinFor((long) seed);
         int oct = Math.max(1, (int) octaves);
         double value = 0, weight = 1, f = frequency;
         final double offset = 1.0, gain = 2.0, exponent = 1.0;
         for (int i = 0; i < oct; i++) {
-            double signal = n.noise(x * f, y * f, z * f);
+            double signal = n.get(x * f, y * f, z * f);
             signal = offset - Math.abs(signal);
             signal *= signal * weight;
             weight = Math.clamp(signal * gain, 0.0, 1.0);
