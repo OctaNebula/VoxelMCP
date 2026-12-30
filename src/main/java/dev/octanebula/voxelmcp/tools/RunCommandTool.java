@@ -9,11 +9,12 @@ import dev.octanebula.voxelmcp.mcp.ToolContext;
 import dev.octanebula.voxelmcp.mcp.ToolException;
 import dev.octanebula.voxelmcp.mcp.ToolResult;
 import dev.octanebula.voxelmcp.world.ServerThread;
-import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseBox;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -60,14 +61,14 @@ public final class RunCommandTool implements Tool {
                         outcome[1] = success;
                     });
 
-            ParseResults<CommandSourceStack> parse = commands.getDispatcher().parse(cmd, source);
+            ParseBox.Result parse = commands.parseBox().parse(cmd, ParseContext.of(source));
             try {
-                Commands.validateParseResults(parse);
+                parse.unpack(); // throws on anything that would not run
             } catch (CommandSyntaxException e) {
                 // Syntax errors are where models burn round trips; hand them the usage right away.
                 throw new ToolException("command syntax error: " + e.getMessage() + usageHint(ctx, cmd));
             }
-            commands.performCommand(parse, cmd);
+            Commands.performCommand(source, parse, cmd);
 
             boolean ok = !outcome[0] || outcome[1];
             String text = lines.isEmpty() ? (ok ? "ok (no output)" : "failed (no output)") : String.join("\n", lines);
